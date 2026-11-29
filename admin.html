@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MC Admin</title>
   <link rel="icon" type="image/png" href="favicon-block.png">
-  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/style.css?v=6ab3507">
+  <link rel="stylesheet" href="theme/theme.css?v=6ab3507">
 </head>
 <body>
 
@@ -27,8 +28,15 @@
 
 <header>
   <div>
-    <h1><img src="brand-mark.svg" class="brand-mark" width="22" height="22" alt=""> MC Admin</h1>
-    <div class="subtitle" id="header-status">Connecting…</div>
+    <div class="header-title-row">
+      <h1><img src="theme/icon-34.png" srcset="theme/icon-34.png 1x, theme/icon-68.png 2x"
+               class="brand-mark theme-mark" width="34" height="34" alt=""
+               onerror="this.onerror=null;this.removeAttribute('srcset');this.classList.remove('theme-mark');this.src='brand-mark.svg'"> Admin</h1>
+      <span id="header-status" class="status-pill unknown" role="status">
+        <span class="status-dot unknown" aria-hidden="true"></span><span class="status-pill-label">Connecting…</span>
+      </span>
+    </div>
+    <div class="subtitle" id="header-sub">Server control panel</div>
   </div>
   <div style="margin-left:auto;display:flex;gap:10px;align-items:center">
     <a href="index.html" class="btn btn-secondary" style="font-size:0.82rem">← Dashboard</a>
@@ -51,34 +59,32 @@
     <div class="tab-panel active" id="tab-control">
       <div id="control-alert"></div>
 
-      <div class="card" style="margin-bottom:16px">
-        <h3>Server control</h3>
-        <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+      <div class="card admin-hero theme-bg-hero" id="admin-hero">
+        <div class="admin-hero-state"><span class="status-dot unknown" id="hero-dot"></span><span id="hero-state">Checking…</span></div>
+        <div class="admin-hero-meta" id="hero-meta"></div>
+        <div class="admin-hero-timer" id="hero-timer"></div>
+        <div class="admin-hero-actions">
           <button class="btn btn-primary" id="btn-start">▶ Start</button>
           <button class="btn btn-danger" id="btn-stop">■ Stop</button>
           <button class="btn btn-secondary" id="btn-restart">↺ Restart</button>
           <button class="btn btn-secondary" id="btn-lock">🔒 Lock Server</button>
+          <span id="control-spinner" style="display:none"><span class="spinner"></span> Working…</span>
         </div>
-        <div id="control-spinner" style="margin-top:10px;display:none"><span class="spinner"></span> Working…</div>
       </div>
 
       <div class="card" style="margin-bottom:16px">
-        <h3>Send message</h3>
-        <div class="field" style="margin-top:10px">
-          <label>Message (broadcasts to all players)</label>
-          <input type="text" id="say-input" placeholder="Hello world!">
+        <h3>Console</h3>
+        <div class="console-row">
+          <label for="say-input">Say</label>
+          <input type="text" id="say-input" placeholder="Broadcast to everyone in game">
+          <button class="btn btn-secondary" id="btn-say">Send</button>
         </div>
-        <button class="btn btn-secondary" id="btn-say">Send</button>
-      </div>
-
-      <div class="card" style="margin-bottom:16px">
-        <h3>Raw RCON command</h3>
-        <div class="field" style="margin-top:10px">
-          <label>Command (without leading /)</label>
-          <input type="text" id="cmd-input" placeholder="time set day">
+        <div class="console-row">
+          <label for="cmd-input">RCON</label>
+          <input type="text" id="cmd-input" placeholder="time set day   (no leading /)">
+          <button class="btn btn-secondary" id="btn-cmd">Run</button>
         </div>
-        <button class="btn btn-secondary" id="btn-cmd">Run</button>
-        <pre id="cmd-output" style="margin-top:10px;background:var(--bg3);padding:10px;border-radius:4px;font-size:0.82rem;white-space:pre-wrap;display:none"></pre>
+        <pre id="cmd-output" class="console-output" style="display:none"></pre>
       </div>
 
       <div class="card" style="margin-bottom:16px">
@@ -245,15 +251,15 @@
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px">
           <div class="field">
             <label>MC version</label>
-            <input type="text" id="ver-mc" placeholder="1.21.8">
+            <input type="text" id="ver-mc" placeholder="26.3">
           </div>
           <div class="field">
             <label>Loader version</label>
-            <input type="text" id="ver-loader" placeholder="0.18.3">
+            <input type="text" id="ver-loader" placeholder="latest">
           </div>
           <div class="field">
             <label>Installer version</label>
-            <input type="text" id="ver-installer" placeholder="1.1.0">
+            <input type="text" id="ver-installer" placeholder="latest">
           </div>
         </div>
         <button class="btn btn-primary" id="btn-ver-install">Install</button>
@@ -268,6 +274,12 @@
             Use this to post one for the running version by hand (it re-posts even if one exists).</p>
           <button class="btn btn-secondary" id="btn-ver-banner" onclick="postVersionBanner()">🖼 Post version banner</button>
         </div>
+      </div>
+
+      <!-- Drop theme (read-only) -->
+      <div class="card" style="margin-bottom:16px" id="theme-card">
+        <h3>Theme</h3>
+        <div id="theme-info" style="margin-top:10px"><span class="spinner"></span></div>
       </div>
 
       <!-- server.properties -->
@@ -288,10 +300,13 @@
     <div class="tab-panel" id="tab-community">
       <div id="community-alert"></div>
 
-      <!-- Create poll -->
+      <!-- Polls -->
       <div class="card" style="margin-bottom:16px">
-        <h3>Create Poll</h3>
-        <div style="margin-top:12px">
+        <h3>Polls</h3>
+        <p class="card-note">Admin polls post to #announcements on the site and on Discord, with one shared tally.
+          Players make their own in #general (📊 in chat, or /poll on Discord).</p>
+        <details class="admin-create">
+          <summary>+ New poll</summary>
           <div class="field">
             <label>Question</label>
             <input type="text" id="admin-poll-question" placeholder="What should we vote on?" maxlength="300">
@@ -304,98 +319,29 @@
             </div>
             <button class="btn btn-secondary" id="btn-admin-add-poll-option" style="font-size:0.78rem;padding:4px 10px;margin-top:6px">+ Add option</button>
           </div>
-          <div class="field">
-            <label style="display:flex;align-items:center;gap:8px">
-              <input type="checkbox" id="admin-poll-anonymous" checked>
-              Anonymous voting (hide who voted)
-            </label>
-          </div>
-          <div class="color-picker-row">
-            <div class="field" style="margin-bottom:0">
-              <label>Background</label>
-              <div style="display:flex;align-items:center;gap:6px">
-                <input type="color" id="admin-poll-bg-color" value="#1a1a1a" class="color-input">
-                <button class="btn-copy" title="Reset" onclick="document.getElementById('admin-poll-bg-color').value='#1a1a1a'">↺</button>
-              </div>
-            </div>
-            <div class="field" style="margin-bottom:0">
-              <label>Border</label>
-              <div style="display:flex;align-items:center;gap:6px">
-                <input type="color" id="admin-poll-border-color" value="#333333" class="color-input">
-                <button class="btn-copy" title="Reset" onclick="document.getElementById('admin-poll-border-color').value='#333333'">↺</button>
-              </div>
-            </div>
-            <div class="color-preview" id="admin-poll-color-preview"></div>
-          </div>
-          <button class="btn btn-primary" id="btn-admin-create-poll" style="margin-top:12px">Create Poll</button>
-        </div>
+          <button class="btn btn-primary" id="btn-admin-create-poll">Post poll</button>
+        </details>
+        <div id="admin-polls-list" style="margin-top:12px"><span class="spinner"></span></div>
       </div>
 
-      <!-- Create update -->
+      <!-- Announcements -->
       <div class="card" style="margin-bottom:16px">
-        <h3>Post an Update</h3>
-        <div style="margin-top:12px">
+        <h3>Announcements</h3>
+        <p class="card-note">Posts to #announcements on the site and on Discord. Version banners land here automatically.</p>
+        <details class="admin-create">
+          <summary>+ New announcement</summary>
           <div class="field">
             <label>Title</label>
-            <input type="text" id="admin-update-title" placeholder="v1.2 — New Biome Added" maxlength="200">
+            <input type="text" id="admin-update-title" placeholder="New spawn is open" maxlength="200">
           </div>
           <div class="field">
-            <label>Description</label>
-            <div class="md-toolbar">
-              <button type="button" class="md-btn md-bold"   onclick="mdWrap('admin-update-description','**')" title="Bold">B</button>
-              <button type="button" class="md-btn md-italic" onclick="mdWrap('admin-update-description','*')"  title="Italic">I</button>
-              <button type="button" class="md-btn md-under"  onclick="mdWrap('admin-update-description','__')" title="Underline">U</button>
-            </div>
-            <textarea id="admin-update-description" rows="4" maxlength="5000" style="font-family:inherit;border-top-left-radius:0;border-top-right-radius:0" placeholder="What changed? What's new? Supports **bold**, *italic*, __underline__"></textarea>
+            <label>Message <span style="color:var(--muted);font-weight:400">(optional)</span></label>
+            <textarea id="admin-update-description" rows="3" maxlength="5000" style="font-family:inherit" placeholder="Details…"></textarea>
           </div>
-          <div class="field">
-            <label style="display:flex;align-items:center;gap:8px">
-              <input type="checkbox" id="admin-update-pinned">
-              Pin to top
-            </label>
-          </div>
-          <div class="color-picker-row">
-            <div class="field" style="margin-bottom:0">
-              <label>Background</label>
-              <div style="display:flex;align-items:center;gap:6px">
-                <input type="color" id="admin-update-bg-color" value="#1a1a1a" class="color-input">
-                <button class="btn-copy" title="Reset" onclick="document.getElementById('admin-update-bg-color').value='#1a1a1a'">↺</button>
-              </div>
-            </div>
-            <div class="field" style="margin-bottom:0">
-              <label>Border</label>
-              <div style="display:flex;align-items:center;gap:6px">
-                <input type="color" id="admin-update-border-color" value="#333333" class="color-input">
-                <button class="btn-copy" title="Reset" onclick="document.getElementById('admin-update-border-color').value='#333333'">↺</button>
-              </div>
-            </div>
-            <div class="color-preview" id="admin-update-color-preview"></div>
-          </div>
-          <button class="btn btn-primary" id="btn-admin-create-update" style="margin-top:12px">Post Update</button>
+          <button class="btn btn-primary" id="btn-admin-create-update">Post</button>
           <span id="admin-update-creating" style="color:var(--muted);font-size:0.82rem;margin-left:10px;display:none">Posting…</span>
-        </div>
-      </div>
-
-      <!-- Existing polls -->
-      <div class="card" style="margin-bottom:16px">
-        <h3>Manage Polls</h3>
-        <div id="admin-polls-list" style="margin-top:10px"><span class="spinner"></span></div>
-      </div>
-
-      <!-- Existing updates -->
-      <div class="card" style="margin-bottom:16px">
-        <h3>Manage Updates</h3>
-        <div id="admin-updates-list" style="margin-top:10px"><span class="spinner"></span></div>
-      </div>
-
-      <!-- Suggestions inbox -->
-      <div class="card" style="margin-bottom:16px">
-        <h3>Suggestions Inbox</h3>
-        <div style="display:flex;gap:8px;margin:10px 0">
-          <button class="btn btn-secondary" id="btn-suggestions-pending" style="font-size:0.82rem" onclick="loadSuggestions('pending')">Pending</button>
-          <button class="btn btn-secondary" id="btn-suggestions-all" style="font-size:0.82rem" onclick="loadSuggestions()">All</button>
-        </div>
-        <div id="admin-suggestions-list" style="margin-top:4px"><span class="spinner"></span></div>
+        </details>
+        <div id="admin-updates-list" style="margin-top:12px"><span class="spinner"></span></div>
       </div>
 
       <!-- Discord bridge -->
@@ -439,7 +385,7 @@
   </div><!-- /admin-content -->
 </main>
 
-<script src="config.js"></script>
-<script src="assets/admin.js"></script>
+<script src="config.js?v=6ab3507"></script>
+<script src="assets/admin.js?v=6ab3507"></script>
 </body>
 </html>

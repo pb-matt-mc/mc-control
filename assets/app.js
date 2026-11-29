@@ -297,46 +297,7 @@ function toggleLog() {
 
 // ── Settings tab ──────────────────────────────────────────────────────────────
 
-async function loadServerMeta() {
-  const el = document.getElementById("server-meta");
-  if (!el) return;
-  try {
-    const [status, mods, clientMods] = await Promise.all([
-      fetch(`${API_BASE}/api/status`).then(r => r.ok ? r.json() : null),
-      fetch(`${API_BASE}/api/mods`).then(r => r.ok ? r.json() : null),
-      fetch(`${API_BASE}/api/mods/client`).then(r => r.ok ? r.json() : null),
-    ]);
-    const parts = [];
-    if (status?.version) parts.push(`Minecraft <strong>${escHtml(status.version)}</strong> (Fabric)`);
-    if (Array.isArray(mods)) parts.push(`<strong>${mods.length}</strong> server mods`);
-    if (Array.isArray(clientMods)) parts.push(`<strong>${clientMods.length}</strong> client mods`);
-    if (status?.running) parts.push(`up <strong>${escHtml(fmt_uptime(status.uptime_seconds))}</strong>`);
-    el.innerHTML = parts.join(" · ");
-  } catch (e) { /* silent */ }
-}
 
-async function loadGameInfo() {
-  const el = document.getElementById("game-info-table");
-  if (!el) return;
-  try {
-    const r = await fetch(`${API_BASE}/api/game-info`);
-    if (!r.ok) return;
-    const d = await r.json();
-    const rows = [
-      ["Gamemode",    d["gamemode"]],
-      ["Difficulty",  d["difficulty"]],
-      ["World Seed",  d["level-seed"] || "—"],
-      ["Max Players", d["max-players"]],
-      ["PvP",         d["pvp"]],
-      ["Level Type",  d["level-type"]],
-      ["Online Mode", d["online-mode"]],
-      ["MOTD",        d["motd"]],
-    ];
-    el.innerHTML = rows.filter(([, v]) => v != null).map(([k, v]) =>
-      `<tr><td style="color:var(--muted);padding-right:20px">${k}</td><td>${escHtml(String(v))}</td></tr>`
-    ).join("");
-  } catch (e) { /* silent */ }
-}
 
 // ── Player stats ──────────────────────────────────────────────────────────────
 
@@ -526,8 +487,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
 // Called by index.html tab switcher when settings tab activates
 function onSettingsTabOpen() {
-  loadGameInfo();
-  loadServerMeta();
   if (typeof updateSettingsAccount === "function") updateSettingsAccount();
 }
 

@@ -166,7 +166,7 @@ function onTabActivate(tab) {
     })();
   }
   if (tab === "users") { loadWhitelist(); loadUsersTab(); loadAdminDmInbox(); }
-  if (tab === "config") { loadVersions(); loadConfig(); }
+  if (tab === "config") { loadVersions(); loadConfig(); loadThemeInfo(); }
   if (tab === "community") initCommunityAdmin();
 }
 
@@ -183,8 +183,11 @@ function _setAdminStatusPollInterval(ms) {
 function _startAdminSSE() {
   if (!window.EventSource) return;
   if (_adminSSE) { _adminSSE.close(); }
-  _adminSSE = new EventSource(`${API_BASE}/api/events?channels=status`);
+  _adminSSE = new EventSource(`${API_BASE}/api/events?channels=status,timer`);
   _adminSSE.addEventListener("status", () => { pollStatus(); });
+  _adminSSE.addEventListener("timer", e => {
+    try { _adminTimer = JSON.parse(e.data); _renderHeroTimer(); } catch (err) { /* ignore */ }
+  });
   _adminSSE.onopen = () => { _setAdminStatusPollInterval(30000); };
   _adminSSE.onerror = () => { _setAdminStatusPollInterval(5000); };
 }
@@ -313,14 +316,104 @@ async function saveUserRow(username) {
   }
 }
 
+let _adminTimer = null;     // /api/timer snapshot: {active, remaining_seconds, phase}
+let _adminRunning = false;
+
+function _setPill(state, text) {
+  const pill = document.getElementById("header-status");
+  if (!pill) return;
+  pill.className = `status-pill ${state}`;
+  pill.querySelector(".status-dot").className = `status-dot ${state}`;
+  pill.querySelector(".status-pill-label").textContent = text;
+}
+
+function _fmtDur(sec) {
+  if (sec == null) return "";
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+  return h ? `${h}h ${m}m` : m ? `${m}m` : `${Math.max(0, Math.floor(sec))}s`;
+}
+
 async function pollStatus() {
   try {
     const d = await apiJSON("/api/status");
-    document.getElementById("header-status").textContent =
-      d.running ? `ON · ${d.players_online}/${d.max_players} players` : "OFF";
+    _adminRunning = !!d.running;
+    const starting = d.running && !d.port_listening;
+    const state = !d.running ? "off" : starting ? "starting" : "on";
+    _setPill(state, !d.running ? "Offline" : starting ? "Starting…" : `Online · ${d.players_online}/${d.max_players}`);
+    const hero = document.getElementById("admin-hero");
+    if (hero) {
+      hero.classList.remove("is-on", "is-off", "is-starting");
+      hero.classList.add(`is-${state}`);
+      document.getElementById("hero-dot").className = `status-dot ${state}`;
+      document.getElementById("hero-state").textContent = !d.running ? "OFF" : starting ? "STARTING" : "ON";
+      const bits = [`Minecraft ${d.version || "?"}`];
+      if (d.running) {
+        bits.push(`${d.players_online}/${d.max_players} players${d.names && d.names.length ? ": " + d.names.join(", ") : ""}`);
+        if (d.uptime_seconds) bits.push(`up ${_fmtDur(d.uptime_seconds)}`);
+      }
+      if (d.locked) bits.push("🔒 public start locked");
+      document.getElementById("hero-meta").textContent = bits.join(" · ");
+    }
     updateLockBtn(!!d.locked);
+    const bs = document.getElementById("btn-start"), bt = document.getElementById("btn-stop"), br = document.getElementById("btn-restart");
+    if (bs) bs.disabled = d.running;
+    if (bt) bt.disabled = !d.running;
+    if (br) br.disabled = !d.running;
+    try { _adminTimer = await apiJSON("/api/timer"); } catch (e) { /* keep last */ }
+    _renderHeroTimer();
   } catch (e) {
-    document.getElementById("header-status").textContent = "API unreachable";
+    _setPill("unknown", "API unreachable");
+  }
+}
+
+function _renderHeroTimer() {
+  const el = document.getElementById("hero-timer");
+  if (!el) return;
+  const t = _adminTimer || {};
+  const left = t.active ? _fmtDur(t.remaining_seconds) : "";
+  el.textContent =
+    !_adminRunning ? "Auto-stop: after any start it waits 30 min for someone to join, then stays on until it's been empty for 15 min."
+    : t.phase === "join"    ? `⏱ Turns off in ${left} unless someone joins`
+    : t.phase === "empty"   ? `⏱ Nobody on: turns off in ${left}`
+    : t.phase === "playing" ? "Stays on while people play; turns off 15 min after the last player leaves"
+    : "Auto-stop: waiting for the first player count";
+}
+
+// Tick the countdown between polls
+setInterval(() => {
+  if (_adminTimer && _adminTimer.active && _adminTimer.remaining_seconds > 0) {
+    _adminTimer.remaining_seconds--;
+    _renderHeroTimer();
+  }
+}, 1000);
+
+// ── Theme (Config tab, read-only) ────────────────────────────────────────────
+
+async function loadThemeInfo() {
+  const el = document.getElementById("theme-info");
+  if (!el) return;
+  try {
+    const r = await fetch("theme/manifest.json", { cache: "no-cache" });
+    if (!r.ok) throw new Error("no theme published");
+    const m = await r.json();
+    const sprites = (m.sprites || []).map(sp =>
+      `<img src="theme/${escHtml(sp.file)}" title="${escHtml(sp.feature)}" width="32" height="32" class="theme-info-sprite">`).join("");
+    el.innerHTML = `
+      <div class="theme-info">
+        <img src="theme/icon-128.png" width="72" height="72" class="theme-info-icon" alt="">
+        <div style="flex:1;min-width:200px">
+          <div style="font-weight:600;font-size:1rem">${escHtml(m.drop?.name || "Drop")} <span style="color:var(--muted);font-weight:400">· Minecraft ${escHtml(m.version)}</span></div>
+          <div class="theme-info-row"><span class="theme-swatch" style="background:${escHtml(m.season?.hex || "transparent")}"></span>
+            Season colour <code>${escHtml(m.season?.hex || "none")}</code></div>
+          <div class="theme-info-row">${sprites} <span style="color:var(--muted)">${Array.isArray(m.new_textures) ? m.new_textures.length : (m.new_textures || 0)} new textures in this drop</span></div>
+          ${m.drop?.page ? `<div class="theme-info-row"><a href="${escHtml(m.drop.page)}" target="_blank" rel="noopener" style="color:var(--accent)">Drop page ↗</a></div>` : ""}
+        </div>
+      </div>
+      <img src="theme/strip-1024.webp" class="theme-info-strip" alt="">
+      <p class="card-note" style="margin:10px 0 0">Built automatically when a new drop installs. It updates the server-list icon and the Discord
+        icons straight away. The website picks it up on the next push to master.</p>`;
+  } catch (e) {
+    el.innerHTML = `<span style="color:var(--muted)">No theme yet: ${escHtml(e.message)}</span>`;
   }
 }
 
@@ -1500,7 +1593,6 @@ function initCommunityAdmin() {
   loadDiscordAdmin();
   loadAdminPolls();
   loadAdminUpdates();
-  loadSuggestions("pending");
   if (_communityAdminInit) return;
   _communityAdminInit = true;
 
@@ -1534,9 +1626,6 @@ function initCommunityAdmin() {
   document.getElementById("btn-admin-create-poll")?.addEventListener("click", createAdminPoll);
   document.getElementById("btn-admin-create-update")?.addEventListener("click", createAdminUpdate);
 
-  // Live color previews
-  _bindColorPreview("admin-poll-bg-color", "admin-poll-border-color", "admin-poll-color-preview");
-  _bindColorPreview("admin-update-bg-color", "admin-update-border-color", "admin-update-color-preview");
 }
 
 // ── Admin chat log ────────────────────────────────────────────────────────────
@@ -1613,27 +1702,11 @@ function _buildAdminChatMsgEl(m) {
   return div;
 }
 
-function _bindColorPreview(bgId, borderId, previewId) {
-  const bg = document.getElementById(bgId);
-  const border = document.getElementById(borderId);
-  const preview = document.getElementById(previewId);
-  if (!bg || !border || !preview) return;
-  function update() {
-    preview.style.background = bg.value;
-    preview.style.borderColor = border.value;
-  }
-  bg.addEventListener("input", update);
-  border.addEventListener("input", update);
-  update();
-}
 
 async function createAdminPoll() {
   const question  = document.getElementById("admin-poll-question")?.value.trim();
   const optEls    = document.querySelectorAll("#admin-poll-options .poll-option-row input");
   const options   = Array.from(optEls).map(i => i.value.trim()).filter(Boolean);
-  const anonymous = document.getElementById("admin-poll-anonymous")?.checked ?? true;
-  const bgColor     = _getColorOrNull("admin-poll-bg-color", "#1a1a1a");
-  const borderColor = _getColorOrNull("admin-poll-border-color", "#333333");
 
   if (!question) { showAlert("community-alert", "Question is required", "err"); return; }
   if (options.length < 2) { showAlert("community-alert", "At least 2 options required", "err"); return; }
@@ -1641,9 +1714,9 @@ async function createAdminPoll() {
   try {
     await apiJSON("/api/admin/community/polls", {
       method: "POST",
-      body: JSON.stringify({ question, options, anonymous, bg_color: bgColor, border_color: borderColor }),
+      body: JSON.stringify({ question, options, anonymous: false }),
     });
-    showAlert("community-alert", "Poll created", "ok");
+    showAlert("community-alert", "Poll posted to #announcements (site and Discord)", "ok");
     document.getElementById("admin-poll-question").value = "";
     document.querySelectorAll("#admin-poll-options .poll-option-row input").forEach(i => { i.value = ""; });
     loadAdminPolls();
@@ -1652,41 +1725,24 @@ async function createAdminPoll() {
   }
 }
 
-// ── Markdown toolbar ──────────────────────────────────────────────────────────
-
-function mdWrap(textareaId, marker) {
-  const ta = document.getElementById(textareaId);
-  if (!ta) return;
-  const start  = ta.selectionStart;
-  const end    = ta.selectionEnd;
-  const inside = ta.value.slice(start, end) || "text";
-  ta.setRangeText(`${marker}${inside}${marker}`, start, end, "select");
-  ta.focus();
-}
 
 async function createAdminUpdate() {
   const title       = document.getElementById("admin-update-title")?.value.trim();
   const description = document.getElementById("admin-update-description")?.value.trim() || "";
-  const pinned      = document.getElementById("admin-update-pinned")?.checked ?? false;
-  const bgColor     = _getColorOrNull("admin-update-bg-color", "#1a1a1a");
-  const borderColor = _getColorOrNull("admin-update-border-color", "#333333");
   const spinner     = document.getElementById("admin-update-creating");
 
   if (!title) { showAlert("community-alert", "Title is required", "err"); return; }
 
   if (spinner) spinner.style.display = "";
   try {
-    const created = await apiJSON("/api/admin/community/updates", {
+    await apiJSON("/api/admin/community/updates", {
       method: "POST",
-      body: JSON.stringify({ title, description, pinned, bg_color: bgColor, border_color: borderColor }),
+      body: JSON.stringify({ title, description }),
     });
-    showAlert("community-alert", "Update posted", "ok");
+    showAlert("community-alert", "Posted to #announcements (site and Discord)", "ok");
     document.getElementById("admin-update-title").value = "";
     document.getElementById("admin-update-description").value = "";
-    document.getElementById("admin-update-pinned").checked = false;
     loadAdminUpdates();
-    // Open image upload immediately for the new update
-    setTimeout(() => _openUpdateImageUpload(created.id), 300);
   } catch (e) {
     showAlert("community-alert", "Failed: " + e.message, "err");
   } finally {
@@ -1701,31 +1757,34 @@ async function loadAdminPolls() {
   try {
     const polls = await apiJSON("/api/admin/community/polls");
     if (!polls.length) { el.innerHTML = "<span style='color:var(--muted)'>No polls yet</span>"; return; }
+    polls.sort((a, b) => (b.active - a.active) || (b.created_at - a.created_at));
     el.innerHTML = polls.map(p => {
-      const totalVotes = p.total_votes || 0;
-      const optSummary = p.options.map((opt, i) => {
+      const total = p.total_votes || 0;
+      const rows = p.options.map((opt, i) => {
         const vd = p.votes[String(i)] || { count: 0 };
-        const voters = vd.voters && vd.voters.length ? ` (${escHtml(vd.voters.join(", "))})` : "";
-        return `<div style="font-size:0.82rem;color:var(--muted);padding:2px 0">${escHtml(opt)}: ${vd.count}${voters}</div>`;
+        const pct = total ? Math.round(100 * vd.count / total) : 0;
+        const voters = vd.voters && vd.voters.length ? escHtml(vd.voters.join(", ")) : "";
+        return `<div class="admin-poll-row"><span class="admin-poll-bar" style="width:${pct}%"></span>
+          <span>${escHtml(opt)}</span><span class="admin-poll-n" title="${voters}">${vd.count} · ${pct}%</span></div>`;
       }).join("");
+      const when = new Date((p.created_at || 0) * 1000).toLocaleDateString([], { month: "short", day: "numeric" });
       return `
-        <div class="admin-community-item" id="admin-poll-${escHtml(p.id)}">
-          <div style="display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap">
-            <div style="flex:1">
-              <div style="font-weight:600;margin-bottom:4px">${escHtml(p.question)}</div>
-              ${optSummary}
-              <div style="font-size:0.78rem;color:var(--muted);margin-top:4px">
-                ${p.anonymous ? "Anonymous" : "Public"} · ${totalVotes} votes ·
-                <span style="color:${p.active ? "var(--green)" : "var(--muted)"}">${p.active ? "Active" : "Closed"}</span>
+        <div class="admin-community-item ${p.active ? "" : "is-closed"}" id="admin-poll-${escHtml(p.id)}">
+          <div style="display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap">
+            <div style="flex:1;min-width:220px">
+              <div style="font-weight:600;margin-bottom:6px">${escHtml(p.question)}</div>
+              ${rows}
+              <div class="admin-item-meta">
+                <span class="chan-badge">#${escHtml(p.channel || "announcements")}</span>
+                by ${escHtml(p.created_by || "Admin")} · ${when} · ${total} vote${total === 1 ? "" : "s"} ·
+                <span style="color:${p.active ? "var(--green)" : "var(--muted)"}">${p.active ? "Open" : "Closed"}</span>
+                <span title="Hover a count to see who voted" style="cursor:help">ⓘ</span>
               </div>
             </div>
-            <div style="display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;align-items:center">
-              ${p.bg_color || p.border_color ? `<span class="color-swatch" style="background:${p.bg_color || 'var(--bg2)'};border-color:${p.border_color || 'var(--border)'}"></span>` : ""}
-              <button class="btn btn-secondary" style="padding:3px 8px;font-size:0.8rem"
-                onclick="editPollColors('${escHtml(p.id)}', '${escHtml(p.bg_color || '')}', '${escHtml(p.border_color || '')}')">🎨</button>
-              <button class="btn btn-secondary" style="padding:3px 8px;font-size:0.8rem"
+            <div style="display:flex;gap:6px;flex-shrink:0">
+              <button class="btn btn-secondary" style="padding:3px 10px;font-size:0.8rem"
                 onclick="togglePollActive('${escHtml(p.id)}', ${!p.active})">${p.active ? "Close" : "Reopen"}</button>
-              <button class="btn btn-danger" style="padding:3px 8px;font-size:0.8rem"
+              <button class="btn btn-danger" style="padding:3px 10px;font-size:0.8rem"
                 onclick="deleteAdminPoll('${escHtml(p.id)}')">Delete</button>
             </div>
           </div>
@@ -1768,34 +1827,18 @@ async function loadAdminUpdates() {
     if (!updates.length) { el.innerHTML = "<span style='color:var(--muted)'>No updates yet</span>"; return; }
     el.innerHTML = updates.map(u => {
       const date = new Date(u.created_at * 1000).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
-      const imgList = u.images && u.images.length
-        ? u.images.map(fn => `<span class="update-img-tag">${escHtml(fn)}
-            <button class="btn-copy" style="font-size:0.75rem" onclick="deleteUpdateImage('${escHtml(u.id)}','${escHtml(fn)}')">✕</button>
-          </span>`).join("")
-        : "";
+      const banner = u.images && u.images.length;
       return `
         <div class="admin-community-item" data-update-id="${escHtml(u.id)}">
-          <div style="display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap">
+          <div style="display:flex;align-items:flex-start;gap:12px">
             <div style="flex:1">
-              <div style="font-weight:600">${escHtml(u.title)} ${u.pinned ? '<span style="color:var(--orange);font-size:0.78rem">📌</span>' : ""}</div>
+              <div style="font-weight:600">${escHtml(u.title)}</div>
               ${u.description ? `<div style="font-size:0.82rem;color:var(--muted);margin-top:2px;max-height:60px;overflow:hidden">${escHtml(u.description.slice(0, 200))}${u.description.length > 200 ? "…" : ""}</div>` : ""}
-              <div style="font-size:0.78rem;color:var(--muted);margin-top:4px">${date} · ${u.images.length} image${u.images.length !== 1 ? "s" : ""}</div>
-              ${imgList ? `<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">${imgList}</div>` : ""}
+              <div class="admin-item-meta">${date}${banner ? " · 🖼 version banner (shown on the Server tab)" : ""}</div>
             </div>
-            <div style="display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;align-items:center">
-              ${u.bg_color || u.border_color ? `<span class="color-swatch" style="background:${u.bg_color || 'var(--bg2)'};border-color:${u.border_color || 'var(--border)'}"></span>` : ""}
-              <button class="btn btn-secondary" style="padding:3px 8px;font-size:0.8rem"
-                onclick="editUpdateColors('${escHtml(u.id)}', '${escHtml(u.bg_color || '')}', '${escHtml(u.border_color || '')}')">🎨</button>
-              <button class="btn btn-secondary" style="padding:3px 8px;font-size:0.8rem"
-                onclick="_openUpdateImageUpload('${escHtml(u.id)}')">+ Image</button>
-              <button class="btn btn-secondary" style="padding:3px 8px;font-size:0.8rem"
-                onclick="toggleUpdatePinned('${escHtml(u.id)}', ${!u.pinned})">${u.pinned ? "Unpin" : "Pin"}</button>
-              <button class="btn btn-danger" style="padding:3px 8px;font-size:0.8rem"
-                onclick="deleteAdminUpdate('${escHtml(u.id)}')">Delete</button>
-            </div>
+            <button class="btn btn-danger" style="padding:3px 10px;font-size:0.8rem;flex-shrink:0"
+              onclick="deleteAdminUpdate('${escHtml(u.id)}')">Delete</button>
           </div>
-          <input type="file" id="img-upload-${escHtml(u.id)}" accept="image/png,image/jpeg" style="display:none"
-            onchange="uploadUpdateImage('${escHtml(u.id)}', this)">
         </div>`;
     }).join("");
   } catch (e) {
@@ -1803,52 +1846,9 @@ async function loadAdminUpdates() {
   }
 }
 
-function _openUpdateImageUpload(updateId) {
-  const input = document.getElementById(`img-upload-${updateId}`);
-  if (input) input.click();
-}
 
-async function uploadUpdateImage(updateId, input) {
-  const file = input.files[0];
-  if (!file) return;
-  const fd = new FormData();
-  fd.append("file", file);
-  try {
-    const r = await apiFetch(`/api/admin/community/updates/${updateId}/image`, {
-      method: "POST",
-      body: fd,
-    });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.detail || r.status);
-    showAlert("community-alert", "Image uploaded", "ok");
-    loadAdminUpdates();
-  } catch (e) {
-    showAlert("community-alert", "Upload failed: " + e.message, "err");
-  }
-  input.value = "";
-}
 
-async function deleteUpdateImage(updateId, filename) {
-  if (!confirm(`Remove image ${filename}?`)) return;
-  try {
-    await apiJSON(`/api/admin/community/updates/${updateId}/image/${encodeURIComponent(filename)}`, { method: "DELETE" });
-    loadAdminUpdates();
-  } catch (e) {
-    showAlert("community-alert", "Failed: " + e.message, "err");
-  }
-}
 
-async function toggleUpdatePinned(updateId, pinned) {
-  try {
-    await apiJSON(`/api/admin/community/updates/${updateId}`, {
-      method: "PATCH",
-      body: JSON.stringify({ pinned }),
-    });
-    loadAdminUpdates();
-  } catch (e) {
-    showAlert("community-alert", "Failed: " + e.message, "err");
-  }
-}
 
 async function deleteAdminUpdate(updateId) {
   if (!confirm("Delete this update? Images will also be removed.")) return;
@@ -1861,257 +1861,16 @@ async function deleteAdminUpdate(updateId) {
   }
 }
 
-async function loadSuggestions(status) {
-  const el = document.getElementById("admin-suggestions-list");
-  if (!el) return;
-  el.innerHTML = "<span class='spinner'></span>";
-  const qs = status ? `?status=${encodeURIComponent(status)}` : "";
-  try {
-    const suggestions = await apiJSON(`/api/admin/community/suggestions${qs}`);
-    if (!suggestions.length) {
-      el.innerHTML = `<span style="color:var(--muted)">${status === "pending" ? "No pending suggestions" : "No suggestions"}</span>`;
-      return;
-    }
-    el.innerHTML = suggestions.map(s => _renderSuggestionRow(s)).join("");
-  } catch (e) {
-    el.innerHTML = `<span style="color:var(--red)">${escHtml(e.message)}</span>`;
-  }
-}
 
-function _renderSuggestionRow(s) {
-  const date = new Date(s.created_at * 1000).toLocaleDateString([], { month: "short", day: "numeric" });
-  const statusColor = { pending: "var(--orange)", approved: "var(--green)", rejected: "var(--muted)" }[s.status] || "var(--muted)";
-  const isPending = s.status === "pending";
 
-  let content = "";
-  if (s.type === "poll") {
-    const opts = (s.options || []).map(o => `<div style="font-size:0.82rem;color:var(--muted)">• ${escHtml(o)}</div>`).join("");
-    content = `<div style="font-weight:600;margin-bottom:4px">${escHtml(s.question || "")}</div>${opts}`;
-  } else {
-    content = `
-      <div style="font-weight:600;margin-bottom:2px">${escHtml(s.title || "")}</div>
-      ${s.description ? `<div style="font-size:0.82rem;color:var(--muted)">${escHtml(s.description.slice(0, 150))}${s.description.length > 150 ? "…" : ""}</div>` : ""}`;
-  }
 
-  const actions = isPending ? `
-    <button class="btn btn-primary" style="padding:3px 10px;font-size:0.8rem"
-      onclick="approveSuggestion('${escHtml(s.id)}', '${escHtml(s.type)}')">✓ Approve</button>
-    <button class="btn btn-secondary" style="padding:3px 8px;font-size:0.8rem"
-      onclick="editSuggestionInline('${escHtml(s.id)}')">Edit</button>
-    <button class="btn btn-danger" style="padding:3px 8px;font-size:0.8rem"
-      onclick="rejectSuggestion('${escHtml(s.id)}')">✕ Reject</button>` : "";
 
-  return `
-    <div class="admin-community-item" id="suggestion-${escHtml(s.id)}">
-      <div style="display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap">
-        <div style="flex:1">
-          <div style="font-size:0.75rem;color:var(--muted);margin-bottom:4px">
-            <span style="background:var(--bg3);padding:1px 7px;border-radius:var(--radius-pixel);margin-right:6px">${escHtml(s.type)}</span>
-            by <strong>${escHtml(s.suggested_by)}</strong> · ${date} ·
-            <span style="color:${statusColor}">${escHtml(s.status)}</span>
-          </div>
-          ${content}
-        </div>
-        <div style="display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap">${actions}</div>
-      </div>
-    </div>`;
-}
 
-async function approveSuggestion(id, type) {
-  // For polls, ask about anonymity; for updates ask about pinning
-  let overrides = {};
-  if (type === "poll") {
-    const anon = confirm("Make this poll anonymous? (OK = anonymous, Cancel = show voters)");
-    overrides.anonymous = anon;
-  } else {
-    const pin = confirm("Pin this update to the top? (OK = pin, Cancel = don't pin)");
-    overrides.pinned = pin;
-  }
-  try {
-    await apiJSON(`/api/admin/community/suggestions/${id}/approve`, {
-      method: "POST",
-      body: JSON.stringify(overrides),
-    });
-    showAlert("community-alert", "Suggestion approved and published", "ok");
-    loadSuggestions("pending");
-    if (type === "poll") loadAdminPolls(); else loadAdminUpdates();
-  } catch (e) {
-    showAlert("community-alert", "Failed: " + e.message, "err");
-  }
-}
 
-async function rejectSuggestion(id) {
-  if (!confirm("Reject this suggestion?")) return;
-  const reason = prompt("Optional: add a message explaining why (leave blank for none):");
-  const body = {};
-  if (reason && reason.trim()) body.message = reason.trim();
-  try {
-    await apiJSON(`/api/admin/community/suggestions/${id}/reject`, {
-      method: "POST",
-      body: JSON.stringify(body),
-    });
-    showAlert("community-alert", "Suggestion rejected", "ok");
-    loadSuggestions("pending");
-  } catch (e) {
-    showAlert("community-alert", "Failed: " + e.message, "err");
-  }
-}
 
-function editSuggestionInline(id) {
-  const row = document.getElementById(`suggestion-${id}`);
-  if (!row) return;
-  // Fetch current data from rendered content is fragile — load fresh
-  apiJSON(`/api/admin/community/suggestions?status=pending`).then(list => {
-    const s = list.find(x => x.id === id);
-    if (!s) return;
-    let formHtml = "";
-    if (s.type === "poll") {
-      const opts = (s.options || []).map((o, i) =>
-        `<div class="poll-option-row"><input type="text" value="${escHtml(o)}" maxlength="100"><button class="btn-remove-option" title="Remove">✕</button></div>`
-      ).join("");
-      formHtml = `
-        <div class="field"><label>Question</label>
-          <input type="text" id="edit-sug-question" value="${escHtml(s.question || "")}" maxlength="300">
-        </div>
-        <div class="field"><label>Options</label>
-          <div id="edit-sug-options">${opts}</div>
-          <button class="btn btn-secondary" id="btn-edit-sug-add-opt" style="font-size:0.78rem;padding:4px 10px;margin-top:6px">+ Add option</button>
-        </div>`;
-    } else {
-      formHtml = `
-        <div class="field"><label>Title</label>
-          <input type="text" id="edit-sug-title" value="${escHtml(s.title || "")}" maxlength="200">
-        </div>
-        <div class="field"><label>Description</label>
-          <textarea id="edit-sug-description" rows="3" maxlength="5000" style="font-family:inherit">${escHtml(s.description || "")}</textarea>
-        </div>`;
-    }
-    row.innerHTML = `
-      <div style="font-size:0.75rem;color:var(--muted);margin-bottom:8px">
-        Editing suggestion from <strong>${escHtml(s.suggested_by)}</strong> (${escHtml(s.type)})
-      </div>
-      ${formHtml}
-      <div style="display:flex;gap:8px;margin-top:8px">
-        <button class="btn btn-primary" style="font-size:0.82rem" onclick="saveSuggestionEdit('${escHtml(id)}','${escHtml(s.type)}')">Save</button>
-        <button class="btn btn-secondary" style="font-size:0.82rem" onclick="loadSuggestions('pending')">Cancel</button>
-      </div>`;
 
-    if (s.type === "poll") {
-      row.querySelector("#btn-edit-sug-add-opt")?.addEventListener("click", () => {
-        const c = row.querySelector("#edit-sug-options");
-        const cnt = c.querySelectorAll(".poll-option-row").length;
-        if (cnt >= 10) return;
-        const d = document.createElement("div");
-        d.className = "poll-option-row";
-        d.innerHTML = `<input type="text" placeholder="Option ${cnt+1}" maxlength="100"><button class="btn-remove-option" title="Remove">✕</button>`;
-        c.appendChild(d);
-      });
-      row.querySelector("#edit-sug-options")?.addEventListener("click", e => {
-        if (e.target.classList.contains("btn-remove-option")) {
-          const rows = row.querySelectorAll("#edit-sug-options .poll-option-row");
-          if (rows.length > 2) e.target.closest(".poll-option-row").remove();
-        }
-      });
-    }
-  });
-}
 
-async function saveSuggestionEdit(id, type) {
-  let fields = {};
-  if (type === "poll") {
-    const q    = document.getElementById("edit-sug-question")?.value.trim();
-    const opts = Array.from(document.querySelectorAll("#edit-sug-options .poll-option-row input")).map(i => i.value.trim()).filter(Boolean);
-    if (!q || opts.length < 2) { showAlert("community-alert", "Question and 2+ options required", "err"); return; }
-    fields = { question: q, options: opts };
-  } else {
-    const t = document.getElementById("edit-sug-title")?.value.trim();
-    const d = document.getElementById("edit-sug-description")?.value.trim() || "";
-    if (!t) { showAlert("community-alert", "Title required", "err"); return; }
-    fields = { title: t, description: d };
-  }
-  try {
-    await apiJSON(`/api/admin/community/suggestions/${id}`, {
-      method: "PATCH",
-      body: JSON.stringify(fields),
-    });
-    showAlert("community-alert", "Suggestion updated", "ok");
-    loadSuggestions("pending");
-  } catch (e) {
-    showAlert("community-alert", "Failed: " + e.message, "err");
-  }
-}
 
-function _getColorOrNull(inputId, defaultVal) {
-  const el = document.getElementById(inputId);
-  if (!el) return null;
-  return el.value.toLowerCase() === defaultVal.toLowerCase() ? null : el.value;
-}
-
-async function editPollColors(pollId, currentBg, currentBorder) {
-  const container = document.getElementById(`admin-poll-${pollId}`);
-  if (!container) return;
-  const existing = container.querySelector(".inline-color-edit");
-  if (existing) { existing.remove(); return; }
-  const div = document.createElement("div");
-  div.className = "inline-color-edit";
-  div.style.cssText = "display:flex;align-items:flex-end;gap:12px;margin-top:10px;flex-wrap:wrap";
-  div.innerHTML = `
-    <div class="field" style="margin-bottom:0"><label>Background</label>
-      <input type="color" id="edit-poll-bg-${pollId}" value="${currentBg || "#1a1a1a"}" class="color-input"></div>
-    <div class="field" style="margin-bottom:0"><label>Border</label>
-      <input type="color" id="edit-poll-border-${pollId}" value="${currentBorder || "#333333"}" class="color-input"></div>
-    <button class="btn btn-primary" style="padding:4px 12px;font-size:0.8rem" onclick="savePollColors('${escHtml(pollId)}')">Save</button>
-    <button class="btn btn-secondary" style="padding:4px 8px;font-size:0.8rem" onclick="this.closest('.inline-color-edit').remove()">Cancel</button>`;
-  container.appendChild(div);
-}
-
-async function savePollColors(pollId) {
-  const bg = document.getElementById(`edit-poll-bg-${pollId}`)?.value || null;
-  const border = document.getElementById(`edit-poll-border-${pollId}`)?.value || null;
-  try {
-    await apiJSON(`/api/admin/community/polls/${pollId}`, {
-      method: "PATCH",
-      body: JSON.stringify({ bg_color: bg, border_color: border }),
-    });
-    showAlert("community-alert", "Poll colors updated", "ok");
-    loadAdminPolls();
-  } catch (e) {
-    showAlert("community-alert", "Failed: " + e.message, "err");
-  }
-}
-
-async function editUpdateColors(updateId, currentBg, currentBorder) {
-  const container = document.querySelector(`[data-update-id="${updateId}"]`);
-  if (!container) return;
-  const existing = container.querySelector(".inline-color-edit");
-  if (existing) { existing.remove(); return; }
-  const div = document.createElement("div");
-  div.className = "inline-color-edit";
-  div.style.cssText = "display:flex;align-items:flex-end;gap:12px;margin-top:10px;flex-wrap:wrap";
-  div.innerHTML = `
-    <div class="field" style="margin-bottom:0"><label>Background</label>
-      <input type="color" id="edit-upd-bg-${updateId}" value="${currentBg || "#1a1a1a"}" class="color-input"></div>
-    <div class="field" style="margin-bottom:0"><label>Border</label>
-      <input type="color" id="edit-upd-border-${updateId}" value="${currentBorder || "#333333"}" class="color-input"></div>
-    <button class="btn btn-primary" style="padding:4px 12px;font-size:0.8rem" onclick="saveUpdateColors('${escHtml(updateId)}')">Save</button>
-    <button class="btn btn-secondary" style="padding:4px 8px;font-size:0.8rem" onclick="this.closest('.inline-color-edit').remove()">Cancel</button>`;
-  container.appendChild(div);
-}
-
-async function saveUpdateColors(updateId) {
-  const bg = document.getElementById(`edit-upd-bg-${updateId}`)?.value || null;
-  const border = document.getElementById(`edit-upd-border-${updateId}`)?.value || null;
-  try {
-    await apiJSON(`/api/admin/community/updates/${updateId}`, {
-      method: "PATCH",
-      body: JSON.stringify({ bg_color: bg, border_color: border }),
-    });
-    showAlert("community-alert", "Update colors updated", "ok");
-    loadAdminUpdates();
-  } catch (e) {
-    showAlert("community-alert", "Failed: " + e.message, "err");
-  }
-}
 
 // ── Boot ──────────────────────────────────────────────────────────────────────
 
