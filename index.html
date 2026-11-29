@@ -761,14 +761,6 @@
 
 <script src="config.js"></script>
 <script>
-async function downloadMods() {
-  window.location.href = `${API_BASE}/api/mods.zip`;
-}
-
-async function downloadClientMods() {
-  window.location.href = `${API_BASE}/api/mods/client.zip`;
-}
-
 function copyAddress() {
   navigator.clipboard.writeText("approved-precipitation.gl.joinmc.link").then(() => {
     document.querySelectorAll(".btn-copy").forEach(btn => {

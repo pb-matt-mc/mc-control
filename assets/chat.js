@@ -400,7 +400,11 @@ function checkPerm(perm) {
     return false;
   }
   if (chatPerms && chatPerms[perm] === false) {
-    showToast("Link a Minecraft account in Settings to unlock this");
+    // Unverified/temp accounts unlock it by linking Minecraft; for a verified
+    // account it means an admin switched this permission off
+    showToast(_isRestricted()
+      ? "Link a Minecraft account in Settings to unlock this"
+      : "An admin has turned this off for your account");
     return false;
   }
   return true;
