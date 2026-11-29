@@ -119,22 +119,50 @@ body {
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 
+/* Responsive scale: sizes track the viewport between 390px phones and
+   desktop instead of stepping at breakpoints. */
+:root {
+  --gutter:  clamp(14px, 4vw, 32px);
+  --mark:    clamp(28px, 7.6vw, 36px);
+  --title:   clamp(17px, 4.6vw, 22px);
+  --meta:    clamp(11px, 2.9vw, 13px);
+  --row-gap: clamp(6px, 1.8vw, 10px);
+  --mark-gap: 10px;                      /* brand mark to title text */
+}
+
+/* Header: one grid at every width. Row 1 is the title with the status pill
+   pushed right; row 2 is the address, on the title's text edge, and the
+   account area. Nothing wraps, so the header never grows a line. */
 header {
   background: var(--bg2);
   border-bottom: 1px solid var(--border);
-  padding: 16px 24px;
-  display: flex;
+  padding: clamp(10px, 3vw, 16px) var(--gutter);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
+  column-gap: 12px; row-gap: var(--row-gap);
 }
+.header-main { display: contents; }
 header h1 {
-  font-size: 1.2rem; font-weight: 700;
+  font-size: var(--title); font-weight: 700; line-height: 1.15;
   font-family: var(--font-display);
   letter-spacing: -0.02em;
   color: var(--text-strong);
-  display: flex; align-items: center; gap: 10px;
+  display: flex; align-items: center; gap: var(--mark-gap);
+  min-width: 0;
 }
-header .subtitle { color: var(--muted); font-size: 0.85rem; font-family: var(--font-mono); }
+header h1 .brand-mark { width: var(--mark); height: var(--mark); flex-shrink: 0; }
+.header-title-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+header .subtitle {
+  grid-column: 1; min-width: 0;
+  display: flex; align-items: center;
+  padding-left: calc(var(--mark) + var(--mark-gap));
+  color: var(--muted); font-size: var(--meta); font-family: var(--font-mono);
+}
+/* the host truncates; the port never does (copyAddress copies the full host) */
+.subtitle-host { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.subtitle-port { flex-shrink: 0; white-space: nowrap; }
+header .subtitle .btn-copy { flex-shrink: 0; margin-left: 4px; }
 
 /* The Block brand mark — logo AND live status indicator:
    dim grey when off, levitating + spinning while starting, mint + glow when on */
@@ -156,7 +184,7 @@ header .subtitle { color: var(--muted); font-size: 0.85rem; font-family: var(--f
 /* Pixel art renders crisp, never smoothed */
 .pixelated { image-rendering: pixelated; }
 
-main { max-width: 900px; width: 100%; margin: 0 auto; padding: 24px 16px; }
+main { max-width: calc(868px + 2 * var(--gutter)); width: 100%; margin: 0 auto; padding: 24px var(--gutter); }
 
 /* Status card — left accent rail tracks the live state */
 .status-card {
@@ -164,7 +192,7 @@ main { max-width: 900px; width: 100%; margin: 0 auto; padding: 24px 16px; }
   border: 1px solid var(--border);
   border-left: 3px solid var(--border-strong);
   border-radius: var(--radius);
-  padding: 24px;
+  padding: var(--gutter);              /* same as the page gutter, so the hero lines up with what's below */
   margin-bottom: 20px;
   display: flex;
   align-items: center;
@@ -558,8 +586,8 @@ tr:hover td { background: var(--bg3); }
 
 /* Header user area */
 .header-user-area {
-  display: flex; align-items: center; gap: 8px;
-  margin-left: auto;
+  grid-column: 2;
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px;
 }
 .header-user-info {
   display: flex; align-items: center; gap: 8px;
@@ -644,14 +672,10 @@ tr:hover td { background: var(--bg3); }
 
 @media (max-width: 600px) {
   /* Layout */
-  main { padding: 16px 12px; }
-
-  /* Header */
-  header { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 16px; }
-  .header-user-area { margin-left: 0; width: 100%; justify-content: flex-start; }
+  main { padding-top: 16px; padding-bottom: 16px; }
 
   /* Status card */
-  .status-card { flex-direction: column; align-items: flex-start; gap: 12px; padding: 16px; }
+  .status-card { flex-direction: column; align-items: flex-start; gap: 12px; }
   .status-label { font-size: 20px; }
   .status-hero { width: 64px; height: 60px; }
   .status-hero-mark { width: 48px; height: 48px; }
@@ -684,7 +708,7 @@ tr:hover td { background: var(--bg3); }
   .gate-box { width: calc(100vw - 32px); padding: 24px 18px; }
 
   /* Tables: allow horizontal scroll instead of overflowing */
-  .card > table, .card > div > table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .card > table, .card > div > table:not(.stats-table) { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 
   /* Timer display — stack below buttons */
   #timer-display { width: 100%; }
@@ -864,7 +888,8 @@ kbd {
    falls back to today's flat look when that file isn't there.
    --season is decoration only. Buttons, links, focus and status keep their
    own colours (mint stays the interactive colour). */
-.header-title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.header-title-row { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; min-width: 0; }
+.header-spacer { flex: 1 1 0; min-width: 0; }
 .brand-mark.theme-mark { border-radius: 4px; image-rendering: auto; }
 
 /* Header status pill: dot + label, so status never relies on colour alone */
@@ -875,8 +900,19 @@ kbd {
   background: var(--bg3);
   font-size: 0.78rem; font-weight: 600; font-family: var(--font-mono);
   color: var(--text); white-space: nowrap;
+  flex: 0 1 auto; min-width: 0;          /* shrinks before it would wrap */
 }
-.status-pill .status-dot { width: 9px; height: 9px; }
+.status-pill-label { overflow: hidden; text-overflow: ellipsis; }
+.status-pill .status-dot { width: 9px; height: 9px; flex-shrink: 0; }
+/* Below 380px the pill becomes a ringed dot. The label stays in the
+   accessibility tree, so status never relies on colour alone. */
+@media (max-width: 379.98px) {
+  .status-pill { padding: 5px; gap: 0; }
+  .status-pill-label {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
+}
 .status-pill.on       { border-color: color-mix(in srgb, var(--green) 45%, transparent); }
 .status-pill.starting { border-color: color-mix(in srgb, var(--orange) 45%, transparent); }
 .status-pill.off      { border-color: color-mix(in srgb, var(--red) 35%, transparent); }
@@ -901,13 +937,46 @@ kbd {
 .walking-matt { z-index: 1; }
 .theme-empty-sprite { display: block; width: 40px; height: 40px; margin: 4px 0 8px; image-rendering: pixelated; opacity: 0.85; }
 
+/* Hero grid (assets/theme.js + theme/theme.css). Layer order, bottom up:
+   panorama (the card's own background), sprite grid, scrim, content. The
+   grid never sits above the scrim, so status text keeps today's contrast.
+   theme.css moves the card's scrim onto .theme-grid-scrim in this mode. */
+.status-card.has-grid { overflow: hidden; isolation: isolate; }
+.theme-grid, .theme-grid-scrim {
+  position: absolute; inset: 3px 0 0 0;   /* below the season rail (an inset shadow children would cover) */
+  pointer-events: none;
+}
+.theme-grid { z-index: 0; overflow: hidden; opacity: var(--grid-opacity, 0.4); }   /* past ~0.6 it competes with the text */
+.theme-grid-scrim { z-index: 0; }
+.status-card.has-grid > :not(.theme-grid):not(.theme-grid-scrim) { position: relative; z-index: 1; }
+/* Two copies of one tile block side by side, drifting -50%: a seamless
+   loop. One direction, constant speed, slow enough to leave open all day. */
+.theme-grid-track {
+  display: flex; width: max-content;
+  animation: theme-grid-drift var(--grid-pass, 70s) linear infinite;
+  will-change: transform;
+}
+@keyframes theme-grid-drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.theme-grid-block { display: grid; flex-shrink: 0; }
+.theme-grid-cell { display: flex; align-items: center; justify-content: center; }
+.theme-grid-cell.odd { transform: translateX(50%); }   /* brick offset: odd rows sit half a cell over */
+.theme-grid-cell img {
+  width: calc(30px * var(--s, 1)); height: auto;
+  image-rendering: pixelated;
+  opacity: var(--o, 0.5);
+  transform: rotate(calc(var(--r, 0) * 1deg)) scaleX(var(--fx, 1));
+}
+
 body.no-sprinkles .theme-ground,
 body.no-sprinkles .theme-scenery,
-body.no-sprinkles .theme-empty-sprite { display: none; }
+body.no-sprinkles .theme-grid,
+body.no-sprinkles .theme-empty-sprite { display: none; }   /* the grid's scrim stays: same contrast either way */
 body.no-sprinkles .status-card.has-ground { padding-bottom: 24px; }
 @media (prefers-reduced-motion: reduce) {
   /* same precedent as the walking strip: decoration goes away entirely */
   .theme-ground, .theme-scenery, .theme-empty-sprite { display: none; }
+  /* the grid holds still instead: a static backdrop isn't motion */
+  .theme-grid-track { animation: none; }
   .status-card.has-ground { padding-bottom: 24px; }
 }
 @media (max-width: 640px) {
@@ -1034,3 +1103,46 @@ body.no-sprinkles .status-card.has-ground { padding-bottom: 24px; }
   background: var(--bg3); color: var(--text); font: inherit; font-weight: 500; cursor: pointer;
 }
 #admin-content input[type="file"]::file-selector-button:hover { background: var(--surface-3); }
+
+/* ── Responsive pass ──────────────────────────────────────────────────────── */
+
+/* Tab strip: it scrolls on phones; fade the edge that has more tabs behind it
+   (set from index.html) so the last tab reads as scrollable, not clipped */
+.tabs.fade-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+                           mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+.tabs.fade-left { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent);
+                          mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); }
+.tabs.fade-left.fade-right {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+          mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
+
+/* Stat cards: sized to their content on the shared scale, so a row of
+   dashes doesn't sit in a tall empty box */
+.grid .card { padding: clamp(12px, 3.4vw, 20px); min-height: calc(var(--title) * 3.4); }
+.grid .card h3 { margin-bottom: clamp(4px, 1.6vw, 10px); }
+.grid .card .value { line-height: 1.15; }
+.player-list:empty { display: none; }
+/* four across on desktop instead of three and a straggler */
+@media (min-width: 601px) { .grid { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); } }
+
+/* Player activity: a table on wide screens, stacked rows on phones
+   (name and last seen, then playtime and joins), so nothing scrolls sideways */
+.stats-table td { padding: 6px 4px; }
+@media (max-width: 600px) {
+  .stats-table, .stats-table tbody { display: block; width: 100%; }
+  .stats-table thead { display: none; }
+  .stats-table tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "name seen" "time joins";
+    column-gap: 12px; row-gap: 2px;
+    padding: 8px 0; border-bottom: 1px solid var(--border);
+  }
+  .stats-table tr:last-child { border-bottom: none; }
+  .stats-table td { display: block; padding: 0; min-width: 0; border: 0; }
+  .stats-table .st-name { grid-area: name; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .stats-table .st-seen { grid-area: seen; text-align: right; font-size: var(--meta); }
+  .stats-table .st-time { grid-area: time; padding-left: 30px; color: var(--muted); font-size: var(--meta); }
+  .stats-table .st-joins { grid-area: joins; text-align: right; color: var(--muted); font-size: var(--meta); }
+  .stats-table .st-time::after { content: " played"; font-family: var(--font-sans); }
+  .stats-table .st-joins::after { content: " joins"; font-family: var(--font-sans); }
+}

@@ -1,6 +1,6 @@
 {
   "css": {
-    "--season": "#7aa1f5",
+    "--season": "#e08953",
     "--theme-card-pos": "77.26% 27.59%",
     "--theme-card-scrim": "0.695",
     "--theme-card-size": "150.37% auto",
@@ -29,7 +29,6 @@
       "Poplar-Tree",
       "Red-Shrub",
       "Shelf-Mushroom",
-      "Abandonded-Camp",
       "Cushions",
       "Straw-Bed",
       "Concrete",
@@ -77,6 +76,853 @@
     "name": "Wilderness Bound",
     "page": "https://www.minecraft.net/en-us/updates/wilderness-bound-drop"
   },
+  "grid": {
+    "cell": 48,
+    "cells": [
+      {
+        "flip": true,
+        "opacity": 0.44,
+        "rot": 1.9,
+        "scale": 1.14,
+        "sprite": "purple_cushion"
+      },
+      {
+        "flip": true,
+        "opacity": 0.81,
+        "rot": 7.7,
+        "scale": 0.93,
+        "sprite": "red_shrub"
+      },
+      {
+        "flip": true,
+        "opacity": 0.64,
+        "rot": -7.5,
+        "scale": 0.94,
+        "sprite": "purple_cushion"
+      },
+      {
+        "flip": true,
+        "opacity": 0.27,
+        "rot": 6.1,
+        "scale": 0.71,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": false,
+        "opacity": 0.32,
+        "rot": 3.8,
+        "scale": 1.02,
+        "sprite": "purple_cushion"
+      },
+      {
+        "flip": true,
+        "opacity": 0.71,
+        "rot": 7.8,
+        "scale": 1.07,
+        "sprite": "red_shrub"
+      },
+      {
+        "flip": false,
+        "opacity": 0.52,
+        "rot": 4.0,
+        "scale": 1.21,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": false,
+        "opacity": 0.6,
+        "rot": -4.2,
+        "scale": 0.95,
+        "sprite": "red_shrub"
+      },
+      {
+        "flip": true,
+        "opacity": 0.45,
+        "rot": -5.1,
+        "scale": 1.29,
+        "sprite": "poplar_sapling"
+      },
+      {
+        "flip": true,
+        "opacity": 0.55,
+        "rot": 2.3,
+        "scale": 1.25,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": false,
+        "opacity": 0.83,
+        "rot": -6.9,
+        "scale": 0.89,
+        "sprite": "purple_cushion"
+      },
+      {
+        "flip": true,
+        "opacity": 0.27,
+        "rot": 1.2,
+        "scale": 0.71,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": false,
+        "opacity": 0.62,
+        "rot": -1.7,
+        "scale": 1.22,
+        "sprite": "poplar_sapling"
+      },
+      {
+        "flip": true,
+        "opacity": 0.28,
+        "rot": -1.2,
+        "scale": 1.08,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": true,
+        "opacity": 0.46,
+        "rot": 2.2,
+        "scale": 1.04,
+        "sprite": "purple_cushion"
+      },
+      {
+        "flip": false,
+        "opacity": 0.73,
+        "rot": 1.0,
+        "scale": 1.14,
+        "sprite": "poplar_sapling"
+      },
+      {
+        "flip": true,
+        "opacity": 0.55,
+        "rot": -6.6,
+        "scale": 1.2,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": false,
+        "opacity": 0.34,
+        "rot": 5.2,
+        "scale": 0.82,
+        "sprite": "purple_cushion"
+      },
+      {
+        "flip": false,
+        "opacity": 0.77,
+        "rot": 0.3,
+        "scale": 0.77,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": false,
+        "opacity": 0.72,
+        "rot": -4.2,
+        "scale": 0.74,
+        "sprite": "purple_cushion"
+      },
+      {
+        "flip": true,
+        "opacity": 0.43,
+        "rot": -6.9,
+        "scale": 1.13,
+        "sprite": "poplar_sapling"
+      },
+      {
+        "flip": true,
+        "opacity": 0.29,
+        "rot": 1.9,
+        "scale": 0.75,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": false,
+        "opacity": 0.37,
+        "rot": -7.9,
+        "scale": 1.17,
+        "sprite": "red_shrub"
+      },
+      {
+        "flip": true,
+        "opacity": 0.44,
+        "rot": 3.2,
+        "scale": 1.04,
+        "sprite": "purple_cushion"
+      },
+      {
+        "flip": true,
+        "opacity": 0.83,
+        "rot": -0.3,
+        "scale": 1.23,
+        "sprite": "poplar_sapling"
+      },
+      {
+        "flip": false,
+        "opacity": 0.64,
+        "rot": -3.7,
+        "scale": 1.17,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": true,
+        "opacity": 0.35,
+        "rot": 0.5,
+        "scale": 1.18,
+        "sprite": "red_shrub"
+      },
+      {
+        "flip": false,
+        "opacity": 0.69,
+        "rot": -7.0,
+        "scale": 0.97,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": true,
+        "opacity": 0.26,
+        "rot": 7.3,
+        "scale": 1.01,
+        "sprite": "red_shrub"
+      },
+      {
+        "flip": false,
+        "opacity": 0.65,
+        "rot": 6.7,
+        "scale": 0.74,
+        "sprite": "purple_cushion"
+      },
+      {
+        "flip": true,
+        "opacity": 0.65,
+        "rot": -4.4,
+        "scale": 0.95,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": false,
+        "opacity": 0.41,
+        "rot": 6.6,
+        "scale": 0.9,
+        "sprite": "poplar_sapling"
+      },
+      {
+        "flip": false,
+        "opacity": 0.54,
+        "rot": 4.0,
+        "scale": 1.06,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": true,
+        "opacity": 0.81,
+        "rot": 1.2,
+        "scale": 1.0,
+        "sprite": "red_shrub"
+      },
+      {
+        "flip": false,
+        "opacity": 0.65,
+        "rot": 1.5,
+        "scale": 1.24,
+        "sprite": "poplar_sapling"
+      },
+      {
+        "flip": true,
+        "opacity": 0.62,
+        "rot": -4.2,
+        "scale": 1.21,
+        "sprite": "purple_cushion"
+      },
+      {
+        "flip": false,
+        "opacity": 0.69,
+        "rot": -5.8,
+        "scale": 1.1,
+        "sprite": "red_shrub"
+      },
+      {
+        "flip": false,
+        "opacity": 0.82,
+        "rot": 4.9,
+        "scale": 1.22,
+        "sprite": "poplar_sapling"
+      },
+      {
+        "flip": true,
+        "opacity": 0.29,
+        "rot": 7.4,
+        "scale": 0.91,
+        "sprite": "red_shrub"
+      },
+      {
+        "flip": false,
+        "opacity": 0.82,
+        "rot": -1.5,
+        "scale": 0.86,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": false,
+        "opacity": 0.79,
+        "rot": 2.4,
+        "scale": 1.05,
+        "sprite": "red_shrub"
+      },
+      {
+        "flip": false,
+        "opacity": 0.5,
+        "rot": 1.0,
+        "scale": 0.88,
+        "sprite": "poplar_sapling"
+      },
+      {
+        "flip": false,
+        "opacity": 0.29,
+        "rot": 2.0,
+        "scale": 1.07,
+        "sprite": "purple_cushion"
+      },
+      {
+        "flip": true,
+        "opacity": 0.56,
+        "rot": -3.1,
+        "scale": 1.03,
+        "sprite": "red_shrub"
+      },
+      {
+        "flip": false,
+        "opacity": 0.77,
+        "rot": 2.2,
+        "scale": 1.3,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": false,
+        "opacity": 0.81,
+        "rot": 5.4,
+        "scale": 0.76,
+        "sprite": "poplar_sapling"
+      },
+      {
+        "flip": false,
+        "opacity": 0.76,
+        "rot": 3.7,
+        "scale": 0.81,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": true,
+        "opacity": 0.48,
+        "rot": -2.6,
+        "scale": 0.86,
+        "sprite": "red_shrub"
+      },
+      {
+        "flip": true,
+        "opacity": 0.71,
+        "rot": 2.7,
+        "scale": 1.25,
+        "sprite": "poplar_sapling"
+      },
+      {
+        "flip": false,
+        "opacity": 0.5,
+        "rot": 8.0,
+        "scale": 0.9,
+        "sprite": "red_shrub"
+      },
+      {
+        "flip": false,
+        "opacity": 0.63,
+        "rot": -5.7,
+        "scale": 1.09,
+        "sprite": "purple_cushion"
+      },
+      {
+        "flip": true,
+        "opacity": 0.38,
+        "rot": 6.6,
+        "scale": 0.9,
+        "sprite": "red_shrub"
+      },
+      {
+        "flip": true,
+        "opacity": 0.67,
+        "rot": -1.9,
+        "scale": 1.18,
+        "sprite": "poplar_sapling"
+      },
+      {
+        "flip": false,
+        "opacity": 0.72,
+        "rot": 5.6,
+        "scale": 1.22,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": false,
+        "opacity": 0.47,
+        "rot": 6.6,
+        "scale": 1.26,
+        "sprite": "red_shrub"
+      },
+      {
+        "flip": false,
+        "opacity": 0.31,
+        "rot": -1.0,
+        "scale": 0.95,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": true,
+        "opacity": 0.5,
+        "rot": -7.6,
+        "scale": 1.09,
+        "sprite": "purple_cushion"
+      },
+      {
+        "flip": true,
+        "opacity": 0.42,
+        "rot": 2.1,
+        "scale": 1.23,
+        "sprite": "red_shrub"
+      },
+      {
+        "flip": true,
+        "opacity": 0.83,
+        "rot": -0.4,
+        "scale": 1.14,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": false,
+        "opacity": 0.59,
+        "rot": 6.3,
+        "scale": 0.96,
+        "sprite": "poplar_sapling"
+      },
+      {
+        "flip": false,
+        "opacity": 0.65,
+        "rot": 4.0,
+        "scale": 1.11,
+        "sprite": "poplar_sapling"
+      },
+      {
+        "flip": true,
+        "opacity": 0.54,
+        "rot": 0.2,
+        "scale": 0.77,
+        "sprite": "red_shrub"
+      },
+      {
+        "flip": false,
+        "opacity": 0.67,
+        "rot": 6.1,
+        "scale": 1.25,
+        "sprite": "poplar_sapling"
+      },
+      {
+        "flip": true,
+        "opacity": 0.72,
+        "rot": 7.4,
+        "scale": 1.02,
+        "sprite": "purple_cushion"
+      },
+      {
+        "flip": false,
+        "opacity": 0.81,
+        "rot": -3.0,
+        "scale": 1.14,
+        "sprite": "red_shrub"
+      },
+      {
+        "flip": false,
+        "opacity": 0.44,
+        "rot": -4.2,
+        "scale": 1.09,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": true,
+        "opacity": 0.74,
+        "rot": -2.6,
+        "scale": 1.27,
+        "sprite": "poplar_sapling"
+      },
+      {
+        "flip": false,
+        "opacity": 0.77,
+        "rot": 4.9,
+        "scale": 1.05,
+        "sprite": "purple_cushion"
+      },
+      {
+        "flip": false,
+        "opacity": 0.49,
+        "rot": -4.7,
+        "scale": 1.04,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": true,
+        "opacity": 0.37,
+        "rot": 6.1,
+        "scale": 0.81,
+        "sprite": "purple_cushion"
+      },
+      {
+        "flip": false,
+        "opacity": 0.69,
+        "rot": 7.9,
+        "scale": 0.71,
+        "sprite": "poplar_sapling"
+      },
+      {
+        "flip": true,
+        "opacity": 0.42,
+        "rot": -1.4,
+        "scale": 1.2,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": true,
+        "opacity": 0.46,
+        "rot": 7.6,
+        "scale": 0.75,
+        "sprite": "purple_cushion"
+      },
+      {
+        "flip": true,
+        "opacity": 0.67,
+        "rot": -6.8,
+        "scale": 0.75,
+        "sprite": "red_shrub"
+      },
+      {
+        "flip": true,
+        "opacity": 0.59,
+        "rot": -6.1,
+        "scale": 0.78,
+        "sprite": "purple_cushion"
+      },
+      {
+        "flip": true,
+        "opacity": 0.7,
+        "rot": -8.0,
+        "scale": 1.02,
+        "sprite": "red_shrub"
+      },
+      {
+        "flip": true,
+        "opacity": 0.25,
+        "rot": -3.5,
+        "scale": 0.74,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": false,
+        "opacity": 0.53,
+        "rot": -7.7,
+        "scale": 1.05,
+        "sprite": "poplar_sapling"
+      },
+      {
+        "flip": true,
+        "opacity": 0.39,
+        "rot": -5.3,
+        "scale": 0.93,
+        "sprite": "purple_cushion"
+      },
+      {
+        "flip": true,
+        "opacity": 0.42,
+        "rot": -5.0,
+        "scale": 1.21,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": true,
+        "opacity": 0.41,
+        "rot": -5.8,
+        "scale": 1.09,
+        "sprite": "purple_cushion"
+      },
+      {
+        "flip": false,
+        "opacity": 0.54,
+        "rot": -5.4,
+        "scale": 0.71,
+        "sprite": "poplar_sapling"
+      },
+      {
+        "flip": false,
+        "opacity": 0.79,
+        "rot": -5.1,
+        "scale": 0.76,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": true,
+        "opacity": 0.73,
+        "rot": 0.8,
+        "scale": 0.86,
+        "sprite": "poplar_sapling"
+      },
+      {
+        "flip": true,
+        "opacity": 0.79,
+        "rot": 6.1,
+        "scale": 1.16,
+        "sprite": "purple_cushion"
+      },
+      {
+        "flip": false,
+        "opacity": 0.29,
+        "rot": 8.0,
+        "scale": 0.95,
+        "sprite": "red_shrub"
+      },
+      {
+        "flip": false,
+        "opacity": 0.51,
+        "rot": -6.7,
+        "scale": 1.05,
+        "sprite": "purple_cushion"
+      },
+      {
+        "flip": true,
+        "opacity": 0.63,
+        "rot": 4.7,
+        "scale": 0.99,
+        "sprite": "poplar_sapling"
+      },
+      {
+        "flip": true,
+        "opacity": 0.76,
+        "rot": 6.1,
+        "scale": 1.22,
+        "sprite": "red_shrub"
+      },
+      {
+        "flip": true,
+        "opacity": 0.67,
+        "rot": -3.5,
+        "scale": 0.74,
+        "sprite": "poplar_sapling"
+      },
+      {
+        "flip": false,
+        "opacity": 0.58,
+        "rot": -4.4,
+        "scale": 0.85,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": true,
+        "opacity": 0.83,
+        "rot": -4.9,
+        "scale": 1.07,
+        "sprite": "poplar_sapling"
+      },
+      {
+        "flip": true,
+        "opacity": 0.62,
+        "rot": 3.2,
+        "scale": 0.86,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": true,
+        "opacity": 0.42,
+        "rot": -6.6,
+        "scale": 1.23,
+        "sprite": "purple_cushion"
+      },
+      {
+        "flip": true,
+        "opacity": 0.42,
+        "rot": -2.0,
+        "scale": 0.72,
+        "sprite": "red_shrub"
+      },
+      {
+        "flip": false,
+        "opacity": 0.51,
+        "rot": 2.2,
+        "scale": 0.84,
+        "sprite": "poplar_sapling"
+      },
+      {
+        "flip": false,
+        "opacity": 0.79,
+        "rot": 1.1,
+        "scale": 0.82,
+        "sprite": "red_shrub"
+      },
+      {
+        "flip": true,
+        "opacity": 0.39,
+        "rot": 7.7,
+        "scale": 1.12,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": true,
+        "opacity": 0.38,
+        "rot": 4.5,
+        "scale": 0.79,
+        "sprite": "red_shrub"
+      },
+      {
+        "flip": true,
+        "opacity": 0.64,
+        "rot": 2.9,
+        "scale": 1.02,
+        "sprite": "purple_cushion"
+      },
+      {
+        "flip": true,
+        "opacity": 0.66,
+        "rot": -1.6,
+        "scale": 0.75,
+        "sprite": "red_shrub"
+      },
+      {
+        "flip": false,
+        "opacity": 0.83,
+        "rot": 1.0,
+        "scale": 1.22,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": false,
+        "opacity": 0.32,
+        "rot": 6.2,
+        "scale": 1.2,
+        "sprite": "red_shrub"
+      },
+      {
+        "flip": true,
+        "opacity": 0.64,
+        "rot": -3.3,
+        "scale": 1.03,
+        "sprite": "purple_cushion"
+      },
+      {
+        "flip": false,
+        "opacity": 0.28,
+        "rot": -3.5,
+        "scale": 0.74,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": true,
+        "opacity": 0.78,
+        "rot": -1.0,
+        "scale": 1.18,
+        "sprite": "purple_cushion"
+      },
+      {
+        "flip": true,
+        "opacity": 0.38,
+        "rot": 4.2,
+        "scale": 1.27,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": false,
+        "opacity": 0.42,
+        "rot": 5.4,
+        "scale": 1.12,
+        "sprite": "purple_cushion"
+      },
+      {
+        "flip": true,
+        "opacity": 0.4,
+        "rot": -6.3,
+        "scale": 0.92,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": false,
+        "opacity": 0.73,
+        "rot": -3.6,
+        "scale": 1.14,
+        "sprite": "purple_cushion"
+      },
+      {
+        "flip": true,
+        "opacity": 0.8,
+        "rot": 3.0,
+        "scale": 0.79,
+        "sprite": "red_shrub"
+      },
+      {
+        "flip": false,
+        "opacity": 0.3,
+        "rot": 4.9,
+        "scale": 0.77,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": false,
+        "opacity": 0.34,
+        "rot": -5.2,
+        "scale": 1.03,
+        "sprite": "poplar_sapling"
+      },
+      {
+        "flip": false,
+        "opacity": 0.65,
+        "rot": -3.7,
+        "scale": 0.91,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": false,
+        "opacity": 0.62,
+        "rot": 7.0,
+        "scale": 1.05,
+        "sprite": "poplar_sapling"
+      },
+      {
+        "flip": false,
+        "opacity": 0.32,
+        "rot": -2.9,
+        "scale": 0.91,
+        "sprite": "abandoned_camp_map"
+      },
+      {
+        "flip": false,
+        "opacity": 0.37,
+        "rot": -0.6,
+        "scale": 1.08,
+        "sprite": "purple_cushion"
+      },
+      {
+        "flip": true,
+        "opacity": 0.45,
+        "rot": 1.3,
+        "scale": 0.78,
+        "sprite": "red_shrub"
+      },
+      {
+        "flip": false,
+        "opacity": 0.57,
+        "rot": 1.0,
+        "scale": 0.74,
+        "sprite": "purple_cushion"
+      },
+      {
+        "flip": true,
+        "opacity": 0.31,
+        "rot": -2.0,
+        "scale": 0.83,
+        "sprite": "red_shrub"
+      }
+    ],
+    "cols": 20,
+    "rows": 6
+  },
   "icons": {
     "128": "icon-128.png",
     "34": "icon-34.png",
@@ -88,22 +934,15 @@
   "new_textures": 128,
   "schema": 1,
   "season": {
-    "hex": "#7aa1f5",
-    "hue": 221.2,
+    "hex": "#e08953",
+    "hue": 22.8,
+    "muted": true,
     "rgb": [
-      122,
-      161,
-      245
+      224,
+      137,
+      83
     ],
-    "skipped": [
-      {
-        "delta_e": {
-          "amber": 27.8,
-          "red": 27.1
-        },
-        "hex": "#f57f36"
-      }
-    ],
+    "skipped": [],
     "source": "panorama"
   },
   "sprites": [

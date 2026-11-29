@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MC Admin</title>
   <link rel="icon" type="image/png" href="favicon-block.png">
-  <link rel="stylesheet" href="assets/style.css?v=62338e9">
-  <link rel="stylesheet" href="theme/theme.css?v=62338e9">
+  <link rel="stylesheet" href="assets/style.css?v=d48a0fa">
+  <link rel="stylesheet" href="theme/theme.css?v=d48a0fa">
 </head>
 <body>
 
@@ -27,20 +27,21 @@
 </div>
 
 <header>
-  <div>
+  <div class="header-main">
     <div class="header-title-row">
       <h1><img src="theme/icon-34.png" srcset="theme/icon-34.png 1x, theme/icon-68.png 2x"
                class="brand-mark theme-mark" width="34" height="34" alt=""
-               onerror="this.onerror=null;this.removeAttribute('srcset');this.classList.remove('theme-mark');this.src='brand-mark.svg'"> Admin</h1>
+               onerror="this.onerror=null;this.removeAttribute('srcset');this.classList.remove('theme-mark');this.src='brand-mark.svg'"><span class="header-title-text">Admin</span></h1>
+      <span class="header-spacer"></span>
       <span id="header-status" class="status-pill unknown" role="status">
         <span class="status-dot unknown" aria-hidden="true"></span><span class="status-pill-label">Connecting…</span>
       </span>
     </div>
-    <div class="subtitle" id="header-sub">Server control panel</div>
+    <div class="subtitle"><span class="subtitle-host" id="header-sub">Server control panel</span></div>
   </div>
-  <div style="margin-left:auto;display:flex;gap:10px;align-items:center">
-    <a href="index.html" class="btn btn-secondary" style="font-size:0.82rem">← Dashboard</a>
-    <button class="btn btn-secondary" id="logout-btn" style="font-size:0.82rem">Logout</button>
+  <div class="header-user-area">
+    <a href="index.html" class="btn btn-secondary" style="font-size:0.82rem;padding:5px 12px;line-height:1.4">← Dashboard</a>
+    <button class="btn btn-secondary" id="logout-btn" style="font-size:0.82rem;padding:5px 12px;line-height:1.4">Logout</button>
   </div>
 </header>
 
@@ -389,7 +390,7 @@
   </div><!-- /admin-content -->
 </main>
 
-<script src="config.js?v=62338e9"></script>
-<script src="assets/admin.js?v=62338e9"></script>
+<script src="config.js?v=d48a0fa"></script>
+<script src="assets/admin.js?v=d48a0fa"></script>
 </body>
 </html>

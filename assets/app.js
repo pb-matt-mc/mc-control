@@ -321,15 +321,16 @@ function fmt_lastseen(epoch, online) {
 
 function _statsTable(players) {
   const th = `style="text-align:left;font-family:var(--font-mono);font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:0.06em"`;
-  return `<table style="width:100%"><thead>
+  // class names drive the stacked phone layout (style.css .stats-table)
+  return `<table class="stats-table" style="width:100%"><thead>
     <tr><th ${th}>Player</th><th ${th}>Playtime</th><th ${th}>Joins</th><th ${th}>Last seen</th></tr>
     </thead><tbody>` +
     players.map(p => `<tr>
-      <td><img src="https://mc-heads.net/avatar/${encodeURIComponent(p.name)}/22" alt="" width="22" height="22"
+      <td class="st-name"><img src="https://mc-heads.net/avatar/${encodeURIComponent(p.name)}/22" alt="" width="22" height="22"
            style="border-radius:var(--radius-pixel);image-rendering:pixelated;vertical-align:middle;margin-right:8px" onerror="this.style.display='none'">${escHtml(p.name)}</td>
-      <td style="font-family:var(--font-mono)">${fmt_playtime(p.playtime_seconds)}</td>
-      <td style="font-family:var(--font-mono)">${p.joins}</td>
-      <td>${fmt_lastseen(p.last_seen, p.online)}</td>
+      <td class="st-time" style="font-family:var(--font-mono)">${fmt_playtime(p.playtime_seconds)}</td>
+      <td class="st-joins" style="font-family:var(--font-mono)">${p.joins}</td>
+      <td class="st-seen">${fmt_lastseen(p.last_seen, p.online)}</td>
     </tr>`).join("") + "</tbody></table>";
 }
 

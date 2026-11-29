@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Minecraft Server Status</title>
   <link rel="icon" type="image/png" id="favicon" href="favicon_off.png">
-  <link rel="stylesheet" href="assets/style.css?v=62338e9">
+  <link rel="stylesheet" href="assets/style.css?v=d48a0fa">
   <!-- Drop theme: generated per Minecraft drop (backend/mc_api/theme.py). Missing = flat default. -->
-  <link rel="stylesheet" href="theme/theme.css?v=62338e9">
+  <link rel="stylesheet" href="theme/theme.css?v=d48a0fa">
 </head>
 <body>
 
@@ -134,19 +134,23 @@
 </div>
 
 <header>
-  <div>
+  <!-- One grid at every width: title row across the top (status pill pushed
+       right), then the address on the title's text edge and the account area. -->
+  <div class="header-main">
     <div class="header-title-row">
       <h1><img src="theme/icon-34.png" srcset="theme/icon-34.png 1x, theme/icon-68.png 2x" id="header-brand-mark"
                class="brand-mark theme-mark" width="34" height="34" alt=""
-               onerror="this.onerror=null;this.removeAttribute('srcset');this.classList.remove('theme-mark');this.src='brand-mark.svg'"> Minecraft Server</h1>
-      <!-- Live status lives here now: the mark is the drop's art, so it can't double as a light -->
+               onerror="this.onerror=null;this.removeAttribute('srcset');this.classList.remove('theme-mark');this.src='brand-mark.svg'"><span class="header-title-text">Minecraft Server</span></h1>
+      <span class="header-spacer"></span>
+      <!-- Live status lives here now: the mark is the drop's art, so it can't double as a light.
+           Below 380px the label is visually hidden (still read out), leaving a ringed dot. -->
       <span id="header-status" class="status-pill unknown" role="status">
         <span class="status-dot unknown" aria-hidden="true"></span><span class="status-pill-label">Checking…</span>
       </span>
     </div>
     <div class="subtitle">
-      approved-precipitation.gl.joinmc.link · port 25565
-      <button class="btn-copy" onclick="copyAddress()" title="Copy server address">⧉</button>
+      <span class="subtitle-host">approved-precipitation.gl.joinmc.link</span><span class="subtitle-port">:25565</span>
+      <button class="btn-copy" onclick="copyAddress()" title="Copy server address" aria-label="Copy server address">⧉</button>
     </div>
   </div>
   <div class="header-user-area">
@@ -194,7 +198,7 @@
   </div>
 
   <!-- Tabs -->
-  <div class="tabs" style="margin-bottom:0">
+  <div class="tabs" id="main-tabs" style="margin-bottom:0">
     <button class="tab-btn active" data-tab="server">Server</button>
     <button class="tab-btn" data-tab="mods">Mods</button>
     <button class="tab-btn" data-tab="chat">Chat</button>
@@ -654,7 +658,7 @@
   <a href="admin.html">Admin</a>
 </footer>
 
-<script src="config.js?v=62338e9"></script>
+<script src="config.js?v=d48a0fa"></script>
 <script>
 function copyAddress() {
   navigator.clipboard.writeText("approved-precipitation.gl.joinmc.link").then(() => {
@@ -675,6 +679,22 @@ function previewAndUploadAvatar() {
   if (preview) { preview.src = url; preview.onload = () => URL.revokeObjectURL(url); }
   if (typeof uploadAvatar === "function") uploadAvatar();
 }
+
+// Tab strip scrolls sideways on phones: fade whichever edge has more tabs
+// behind it, so "Instructions" reads as scrollable rather than clipped
+(function () {
+  const strip = document.getElementById("main-tabs");
+  if (!strip) return;
+  const edges = () => {
+    const max = strip.scrollWidth - strip.clientWidth;
+    strip.classList.toggle("fade-right", max > 1 && strip.scrollLeft < max - 1);
+    strip.classList.toggle("fade-left", max > 1 && strip.scrollLeft > 1);
+  };
+  strip.addEventListener("scroll", edges, { passive: true });
+  window.addEventListener("resize", edges);
+  if (document.fonts) document.fonts.ready.then(edges);
+  edges();
+})();
 
 // Tabs
 document.querySelectorAll(".tab-btn").forEach(btn => {
@@ -798,9 +818,9 @@ async function loadModsTab() {
   }
 }
 </script>
-<script src="assets/app.js?v=62338e9"></script>
-<script src="assets/chat.js?v=62338e9"></script>
-<script src="assets/steamdeck.js?v=62338e9"></script>
-<script src="assets/theme.js?v=62338e9"></script>
+<script src="assets/app.js?v=d48a0fa"></script>
+<script src="assets/chat.js?v=d48a0fa"></script>
+<script src="assets/steamdeck.js?v=d48a0fa"></script>
+<script src="assets/theme.js?v=d48a0fa"></script>
 </body>
 </html>
