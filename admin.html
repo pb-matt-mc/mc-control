@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MC Admin</title>
+  <link rel="icon" type="image/png" href="favicon-block.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<!-- Password gate -->
+<div id="password-gate">
+  <div class="gate-box">
+    <h2><img src="brand-mark.svg" class="brand-mark" width="26" height="26" alt="" style="vertical-align:-4px;margin-right:8px">Admin Login</h2>
+    <div id="gate-error" class="alert alert-err" style="display:none"></div>
+    <div class="field">
+      <label>Admin password</label>
+      <input type="password" id="gate-password" placeholder="Admin password" autocomplete="current-password">
+    </div>
+    <button class="btn btn-primary" id="gate-submit" style="width:100%;margin-bottom:10px">Login</button>
+    <p style="text-align:center;font-size:0.82rem;color:var(--muted)">
+      Or <a href="javascript:void(0)" id="gate-chat-login" style="color:var(--accent)">log in with chat account</a>
+    </p>
+  </div>
+</div>
+
+<header>
+  <div>
+    <h1><img src="brand-mark.svg" class="brand-mark" width="22" height="22" alt=""> MC Admin</h1>
+    <div class="subtitle" id="header-status">Connecting…</div>
+  </div>
+  <div style="margin-left:auto;display:flex;gap:10px;align-items:center">
+    <a href="index.html" class="btn btn-secondary" style="font-size:0.82rem">← Dashboard</a>
+    <button class="btn btn-secondary" id="logout-btn" style="font-size:0.82rem">Logout</button>
+  </div>
+</header>
+
+<main>
+  <div id="admin-content" style="display:none">
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="control">Control</button>
+      <button class="tab-btn" data-tab="mods">Mods</button>
+      <button class="tab-btn" data-tab="users">Users</button>
+      <button class="tab-btn" data-tab="config">Config</button>
+      <button class="tab-btn" data-tab="community">Community</button>
+    </div>
+
+    <!-- Control tab -->
+    <div class="tab-panel active" id="tab-control">
+      <div id="control-alert"></div>
+
+      <div class="card" style="margin-bottom:16px">
+        <h3>Server control</h3>
+        <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn btn-primary" id="btn-start">▶ Start</button>
+          <button class="btn btn-danger" id="btn-stop">■ Stop</button>
+          <button class="btn btn-secondary" id="btn-restart">↺ Restart</button>
+          <button class="btn btn-secondary" id="btn-lock">🔒 Lock Server</button>
+        </div>
+        <div id="control-spinner" style="margin-top:10px;display:none"><span class="spinner"></span> Working…</div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <h3>Send message</h3>
+        <div class="field" style="margin-top:10px">
+          <label>Message (broadcasts to all players)</label>
+          <input type="text" id="say-input" placeholder="Hello world!">
+        </div>
+        <button class="btn btn-secondary" id="btn-say">Send</button>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <h3>Raw RCON command</h3>
+        <div class="field" style="margin-top:10px">
+          <label>Command (without leading /)</label>
+          <input type="text" id="cmd-input" placeholder="time set day">
+        </div>
+        <button class="btn btn-secondary" id="btn-cmd">Run</button>
+        <pre id="cmd-output" style="margin-top:10px;background:var(--bg3);padding:10px;border-radius:4px;font-size:0.82rem;white-space:pre-wrap;display:none"></pre>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <h3>World backups</h3>
+        <p style="font-size:0.82rem;color:var(--muted);margin:6px 0 10px">
+          Snapshots of the world folder. Safe while the server is running
+          (saving pauses during the snapshot). Restoring requires the server
+          to be stopped.
+        </p>
+        <button class="btn btn-primary" id="btn-backup-create">+ Create backup</button>
+        <span id="backup-progress" style="margin-left:10px;font-size:0.85rem;color:var(--muted)"></span>
+        <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:10px 12px;background:var(--bg3);border-radius:6px">
+          <label style="display:flex;align-items:center;gap:6px;font-size:0.85rem;cursor:pointer">
+            <input type="checkbox" id="nightly-enabled"> Nightly auto-backup
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:0.85rem">
+            at <input type="time" id="nightly-time" value="04:00" style="width:auto;padding:3px 6px">
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:0.85rem">
+            keep <input type="number" id="nightly-keep" min="1" max="100" style="width:60px;padding:3px 6px"> backups
+          </label>
+          <button class="btn btn-secondary" id="btn-nightly-save" style="font-size:0.8rem;padding:4px 12px">Save</button>
+          <span id="nightly-next" style="font-size:0.8rem;color:var(--muted)"></span>
+        </div>
+        <p style="font-size:0.78rem;color:var(--muted);margin:6px 0 0">
+          Nightly runs are skipped when the server is off and the world hasn't
+          changed since the newest backup. "Keep" prunes the oldest backups
+          after every new one (manual or nightly).
+        </p>
+        <div id="backups-list" style="margin-top:12px"></div>
+      </div>
+
+      <details class="card" id="audit-card" style="margin-bottom:16px">
+        <summary style="cursor:pointer;font-weight:600">📋 Audit log <span style="font-weight:400;color:var(--muted);font-size:0.82rem">— every admin action with timestamp and IP</span></summary>
+        <div style="display:flex;gap:10px;align-items:center;margin:12px 0">
+          <select id="audit-action-filter" style="font-size:0.85rem"><option value="">All actions</option></select>
+          <button class="btn btn-secondary" id="btn-audit-refresh" style="font-size:0.8rem;padding:4px 10px">↻ Refresh</button>
+        </div>
+        <div id="audit-list" style="max-height:340px;overflow-y:auto;font-size:0.8rem"></div>
+      </details>
+
+      <!-- Log panel -->
+      <div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <button id="log-toggle-btn" class="log-toggle">▼ View log</button>
+          <button class="btn btn-secondary" id="btn-clear-log" style="font-size:0.8rem;padding:4px 10px">Clear log</button>
+        </div>
+        <div id="log-panel" class="log-panel"></div>
+      </div>
+    </div>
+
+    <!-- Mods tab -->
+    <div class="tab-panel" id="tab-mods">
+      <div id="mods-alert"></div>
+      <div class="card" style="margin-bottom:16px">
+        <h3>Upload server mod <span style="font-size:0.75rem;color:var(--muted);font-weight:400">(required — must be installed by all players)</span></h3>
+        <div class="dropzone" id="mod-dropzone">
+          <div>Drop a .jar file here or click to browse</div>
+          <input type="file" id="mod-file-input" accept=".jar" style="display:none">
+        </div>
+        <div id="upload-progress" style="margin-top:8px;font-size:0.82rem;color:var(--muted)"></div>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <h3>Installed server mods</h3>
+        <div id="mods-list" style="margin-top:10px"><span class="spinner"></span></div>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <h3>Upload client mod <span style="font-size:0.75rem;color:var(--muted);font-weight:400">(optional — served to players via mods page)</span></h3>
+        <div class="dropzone" id="client-mod-dropzone">
+          <div>Drop a .jar file here or click to browse</div>
+          <input type="file" id="client-mod-file-input" accept=".jar" style="display:none">
+        </div>
+        <div id="client-upload-progress" style="margin-top:8px;font-size:0.82rem;color:var(--muted)"></div>
+      </div>
+      <div class="card">
+        <h3>Installed client mods</h3>
+        <div id="client-mods-list" style="margin-top:10px"><span class="spinner"></span></div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h3>🧪 Mod sanity check</h3>
+        <p style="font-size:0.82rem;color:var(--muted);margin:6px 0 10px">
+          Verifies every installed jar build (server + client) against the
+          version the server is running — catches stale builds left over
+          from an upgrade.
+        </p>
+        <div style="display:flex;gap:10px;align-items:center">
+          <button class="btn btn-primary" id="btn-sanity-check">Check now</button>
+          <span id="sanity-progress" style="font-size:0.85rem;color:var(--muted)"></span>
+        </div>
+        <div id="sanity-results" style="margin-top:12px"></div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h3>⬆ Upgrade advisor</h3>
+        <p style="font-size:0.82rem;color:var(--muted);margin:6px 0 10px">
+          Checks Modrinth for every installed mod and computes the newest
+          Minecraft version with full mod coverage. Results cached for 24 h;
+          a daily check pings you when full coverage advances.
+        </p>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <button class="btn btn-primary" id="btn-compat-check">Check compatibility</button>
+          <button class="btn btn-secondary" id="btn-compat-refresh" style="font-size:0.8rem">↻ Force refresh</button>
+          <span id="compat-progress" style="font-size:0.85rem;color:var(--muted)"></span>
+        </div>
+        <div id="compat-summary" style="margin-top:12px"></div>
+        <div id="compat-detail" style="margin-top:8px"></div>
+        <pre id="compat-apply-log" style="display:none;margin-top:12px;background:var(--bg3);padding:12px;border-radius:6px;font-size:0.78rem;white-space:pre-wrap;max-height:280px;overflow-y:auto"></pre>
+      </div>
+    </div>
+
+    <!-- Users tab -->
+    <div class="tab-panel" id="tab-users">
+      <div id="users-alert"></div>
+
+      <!-- Whitelist -->
+      <div class="card" style="margin-bottom:16px">
+        <h3>Whitelist</h3>
+        <div style="display:flex;gap:10px;margin-top:10px">
+          <input type="text" id="wl-add-input" placeholder="PlayerName" style="max-width:200px">
+          <button class="btn btn-primary" id="btn-wl-add">Add</button>
+        </div>
+        <div id="whitelist-list" style="margin-top:14px"><span class="spinner"></span></div>
+      </div>
+
+      <!-- Admin DM Inbox -->
+      <div class="card" style="margin-bottom:16px">
+        <h3>Admin DM Inbox</h3>
+        <p style="color:var(--muted);font-size:0.82rem;margin:8px 0 12px">
+          Messages from users who DM'd the admins.
+        </p>
+        <div id="admin-dm-inbox"><span style="color:var(--muted)">Loading…</span></div>
+      </div>
+
+      <!-- Admin DM thread viewer -->
+      <div class="card" id="admin-dm-thread-card" style="margin-bottom:16px;display:none">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+          <h3 id="admin-dm-thread-title">DM Thread</h3>
+          <button class="btn btn-secondary" style="font-size:0.78rem;padding:3px 8px" onclick="closeAdminDmThread()">✕ Close</button>
+        </div>
+        <div id="admin-dm-messages" class="chat-messages" style="max-height:250px"></div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <input type="text" id="admin-dm-input" placeholder="Reply…" style="flex:1" maxlength="500" autocomplete="off">
+          <button class="btn btn-primary" id="btn-admin-dm-send" onclick="sendAdminDmReply()">Send</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <h3>Chat Users</h3>
+        <p style="color:var(--muted);font-size:0.82rem;margin:8px 0 16px">
+          Set web-app role and in-game permissions per user.
+        </p>
+        <div id="users-list" style="margin-top:10px"><span class="spinner"></span></div>
+      </div>
+    </div>
+
+    <!-- Config tab -->
+    <div class="tab-panel" id="tab-config">
+      <div id="config-alert"></div>
+
+      <!-- Versions -->
+      <div class="card" style="margin-bottom:16px">
+        <h3>Install Fabric version</h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px">
+          <div class="field">
+            <label>MC version</label>
+            <input type="text" id="ver-mc" placeholder="1.21.8">
+          </div>
+          <div class="field">
+            <label>Loader version</label>
+            <input type="text" id="ver-loader" placeholder="0.18.3">
+          </div>
+          <div class="field">
+            <label>Installer version</label>
+            <input type="text" id="ver-installer" placeholder="1.1.0">
+          </div>
+        </div>
+        <button class="btn btn-primary" id="btn-ver-install">Install</button>
+        <div id="ver-install-progress" style="margin-top:8px;font-size:0.82rem;color:var(--muted)"></div>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <h3>Installed versions</h3>
+        <div id="versions-list" style="margin-top:10px"><span class="spinner"></span></div>
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
+          <p style="color:var(--muted);font-size:0.82rem;margin:0 0 8px">
+            Version upgrades post a "Minecraft X is live" banner to Community → Updates on their own.
+            Use this to post one for the running version by hand (it re-posts even if one exists).</p>
+          <button class="btn btn-secondary" id="btn-ver-banner" onclick="postVersionBanner()">🖼 Post version banner</button>
+        </div>
+      </div>
+
+      <!-- server.properties -->
+      <div class="card">
+        <h3>server.properties</h3>
+        <p style="color:var(--muted);font-size:0.82rem;margin:8px 0 16px">Changes require a server restart to take effect.</p>
+        <div id="config-form"><span class="spinner"></span></div>
+        <div style="margin-top:16px">
+          <button class="btn btn-secondary" id="btn-advanced-toggle" style="font-size:0.82rem">Show advanced (raw)</button>
+          <textarea id="config-advanced" style="margin-top:10px;display:none;font-family:monospace;font-size:0.8rem" rows="20"></textarea>
+        </div>
+        <button class="btn btn-primary" id="btn-config-save" style="margin-top:16px">Save changes</button>
+        <span id="config-restart-note" style="color:var(--orange);font-size:0.82rem;margin-left:10px;display:none">⚠ Restart required</span>
+      </div>
+    </div>
+
+    <!-- Community tab -->
+    <div class="tab-panel" id="tab-community">
+      <div id="community-alert"></div>
+
+      <!-- Create poll -->
+      <div class="card" style="margin-bottom:16px">
+        <h3>Create Poll</h3>
+        <div style="margin-top:12px">
+          <div class="field">
+            <label>Question</label>
+            <input type="text" id="admin-poll-question" placeholder="What should we vote on?" maxlength="300">
+          </div>
+          <div class="field">
+            <label>Options</label>
+            <div id="admin-poll-options">
+              <div class="poll-option-row"><input type="text" placeholder="Option 1" maxlength="100"><button class="btn-remove-option" title="Remove">✕</button></div>
+              <div class="poll-option-row"><input type="text" placeholder="Option 2" maxlength="100"><button class="btn-remove-option" title="Remove">✕</button></div>
+            </div>
+            <button class="btn btn-secondary" id="btn-admin-add-poll-option" style="font-size:0.78rem;padding:4px 10px;margin-top:6px">+ Add option</button>
+          </div>
+          <div class="field">
+            <label style="display:flex;align-items:center;gap:8px">
+              <input type="checkbox" id="admin-poll-anonymous" checked>
+              Anonymous voting (hide who voted)
+            </label>
+          </div>
+          <div class="color-picker-row">
+            <div class="field" style="margin-bottom:0">
+              <label>Background</label>
+              <div style="display:flex;align-items:center;gap:6px">
+                <input type="color" id="admin-poll-bg-color" value="#1a1a1a" class="color-input">
+                <button class="btn-copy" title="Reset" onclick="document.getElementById('admin-poll-bg-color').value='#1a1a1a'">↺</button>
+              </div>
+            </div>
+            <div class="field" style="margin-bottom:0">
+              <label>Border</label>
+              <div style="display:flex;align-items:center;gap:6px">
+                <input type="color" id="admin-poll-border-color" value="#333333" class="color-input">
+                <button class="btn-copy" title="Reset" onclick="document.getElementById('admin-poll-border-color').value='#333333'">↺</button>
+              </div>
+            </div>
+            <div class="color-preview" id="admin-poll-color-preview"></div>
+          </div>
+          <button class="btn btn-primary" id="btn-admin-create-poll" style="margin-top:12px">Create Poll</button>
+        </div>
+      </div>
+
+      <!-- Create update -->
+      <div class="card" style="margin-bottom:16px">
+        <h3>Post an Update</h3>
+        <div style="margin-top:12px">
+          <div class="field">
+            <label>Title</label>
+            <input type="text" id="admin-update-title" placeholder="v1.2 — New Biome Added" maxlength="200">
+          </div>
+          <div class="field">
+            <label>Description</label>
+            <div class="md-toolbar">
+              <button type="button" class="md-btn md-bold"   onclick="mdWrap('admin-update-description','**')" title="Bold">B</button>
+              <button type="button" class="md-btn md-italic" onclick="mdWrap('admin-update-description','*')"  title="Italic">I</button>
+              <button type="button" class="md-btn md-under"  onclick="mdWrap('admin-update-description','__')" title="Underline">U</button>
+            </div>
+            <textarea id="admin-update-description" rows="4" maxlength="5000" style="font-family:inherit;border-top-left-radius:0;border-top-right-radius:0" placeholder="What changed? What's new? Supports **bold**, *italic*, __underline__"></textarea>
+          </div>
+          <div class="field">
+            <label style="display:flex;align-items:center;gap:8px">
+              <input type="checkbox" id="admin-update-pinned">
+              Pin to top
+            </label>
+          </div>
+          <div class="color-picker-row">
+            <div class="field" style="margin-bottom:0">
+              <label>Background</label>
+              <div style="display:flex;align-items:center;gap:6px">
+                <input type="color" id="admin-update-bg-color" value="#1a1a1a" class="color-input">
+                <button class="btn-copy" title="Reset" onclick="document.getElementById('admin-update-bg-color').value='#1a1a1a'">↺</button>
+              </div>
+            </div>
+            <div class="field" style="margin-bottom:0">
+              <label>Border</label>
+              <div style="display:flex;align-items:center;gap:6px">
+                <input type="color" id="admin-update-border-color" value="#333333" class="color-input">
+                <button class="btn-copy" title="Reset" onclick="document.getElementById('admin-update-border-color').value='#333333'">↺</button>
+              </div>
+            </div>
+            <div class="color-preview" id="admin-update-color-preview"></div>
+          </div>
+          <button class="btn btn-primary" id="btn-admin-create-update" style="margin-top:12px">Post Update</button>
+          <span id="admin-update-creating" style="color:var(--muted);font-size:0.82rem;margin-left:10px;display:none">Posting…</span>
+        </div>
+      </div>
+
+      <!-- Existing polls -->
+      <div class="card" style="margin-bottom:16px">
+        <h3>Manage Polls</h3>
+        <div id="admin-polls-list" style="margin-top:10px"><span class="spinner"></span></div>
+      </div>
+
+      <!-- Existing updates -->
+      <div class="card" style="margin-bottom:16px">
+        <h3>Manage Updates</h3>
+        <div id="admin-updates-list" style="margin-top:10px"><span class="spinner"></span></div>
+      </div>
+
+      <!-- Suggestions inbox -->
+      <div class="card" style="margin-bottom:16px">
+        <h3>Suggestions Inbox</h3>
+        <div style="display:flex;gap:8px;margin:10px 0">
+          <button class="btn btn-secondary" id="btn-suggestions-pending" style="font-size:0.82rem" onclick="loadSuggestions('pending')">Pending</button>
+          <button class="btn btn-secondary" id="btn-suggestions-all" style="font-size:0.82rem" onclick="loadSuggestions()">All</button>
+        </div>
+        <div id="admin-suggestions-list" style="margin-top:4px"><span class="spinner"></span></div>
+      </div>
+
+      <!-- Discord bridge -->
+      <div class="card" style="margin-bottom:16px" id="admin-discord-card">
+        <h3>Discord</h3>
+        <div id="admin-discord-status" style="margin:10px 0;font-size:0.88rem"><span class="spinner"></span></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button class="btn btn-secondary" id="btn-discord-refresh" style="font-size:0.82rem">↻ Refresh</button>
+          <button class="btn btn-secondary" id="btn-discord-welcome" style="font-size:0.82rem">Post / update welcome message</button>
+          <span id="admin-discord-welcome-result" style="font-size:0.82rem;color:var(--muted)"></span>
+        </div>
+      </div>
+
+      <!-- Chat Log -->
+      <div class="card" style="margin-bottom:16px">
+        <h3>Chat Log</h3>
+        <div style="display:flex;align-items:center;gap:10px;margin:10px 0">
+          <select id="admin-chat-log-channel" style="font-size:0.85rem">
+            <option value="general"># general</option>
+            <option value="announcements"># announcements (read-only)</option>
+          </select>
+          <button class="btn btn-secondary" id="btn-admin-chat-refresh" style="font-size:0.8rem;padding:4px 10px">↻ Refresh</button>
+        </div>
+        <div id="admin-chat-log-older" style="display:none;margin-bottom:8px">
+          <button class="btn btn-secondary" id="btn-admin-chat-older" style="font-size:0.82rem;width:100%">↑ Load older messages</button>
+        </div>
+        <div id="admin-chat-log-messages" class="chat-messages" style="max-height:400px"></div>
+      </div>
+
+      <!-- Danger zone -->
+      <div class="card">
+        <h3>Danger Zone</h3>
+        <div style="margin-top:12px">
+          <button class="btn btn-danger" id="btn-clear-chat" style="font-size:0.85rem">Clear all chat messages</button>
+          <span style="color:var(--muted);font-size:0.8rem;margin-left:10px">Permanently deletes all web chat history</span>
+        </div>
+      </div>
+
+    </div><!-- /tab-community -->
+
+  </div><!-- /admin-content -->
+</main>
+
+<script src="config.js"></script>
+<script src="assets/admin.js"></script>
+</body>
+</html>

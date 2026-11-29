@@ -1,0 +1,1385 @@
+/* Chat panel — channel-based messaging */
+
+const CHAT_TOKEN_KEY = "mc_chat_token";
+const CHAT_USER_KEY  = "mc_chat_user";
+
+let chatToken      = null;
+let chatUser       = null;
+let chatPerms      = null;
+let chatAuthorized = false;
+let chatRole       = null;
+let chatTempSince  = null; // unix timestamp — set when role is "temp"
+let lastMsgTs      = 0;
+let chatPollTimer  = null;
+let _chatSSE       = null;
+let _usernameCache = null;
+let currentChannel = "general";
+let _channelList   = [];
+
+// ── Bootstrap ────────────────────────────────────────────────────────────────
+
+document.addEventListener("DOMContentLoaded", () => {
+  chatToken      = sessionStorage.getItem(CHAT_TOKEN_KEY);
+  chatUser       = sessionStorage.getItem(CHAT_USER_KEY);
+  chatPerms      = JSON.parse(sessionStorage.getItem("mc_chat_perms") || "null");
+  chatAuthorized = sessionStorage.getItem("mc_chat_authorized") === "true";
+  chatRole       = sessionStorage.getItem("mc_chat_role") || null;
+  chatTempSince  = parseFloat(sessionStorage.getItem("mc_chat_temp_since") || "0") || null;
+
+  initChatTab();
+  updateHeaderUser();
+  prefetchUsernames();
+
+  document.getElementById("header-login-btn")?.addEventListener("click", openLoginModal);
+  document.getElementById("header-logout-btn")?.addEventListener("click", chatLogout);
+  document.getElementById("login-cancel-btn")?.addEventListener("click", closeLoginModal);
+  document.getElementById("login-submit-btn")?.addEventListener("click", doLogin);
+  document.getElementById("register-open-btn")?.addEventListener("click", openRegisterModal);
+
+  document.getElementById("reg-submit-btn")?.addEventListener("click", submitRegister);
+  document.getElementById("reg-back-btn")?.addEventListener("click", () => { closeRegisterModal(); openLoginModal(); });
+
+  document.getElementById("mc-link-submit-btn")?.addEventListener("click", submitMcLink);
+  document.getElementById("mc-link-cancel-btn")?.addEventListener("click", closeMcLinkModal);
+  document.getElementById("mc-link-modal")?.addEventListener("click", e => { if (e.target === e.currentTarget) closeMcLinkModal(); });
+  document.getElementById("chat-register-modal")?.addEventListener("click", e => { if (e.target === e.currentTarget) closeRegisterModal(); });
+  document.getElementById("uuid-confirm-modal")?.addEventListener("click", e => { if (e.target === e.currentTarget) document.getElementById("uuid-confirm-no")?.click(); });
+  document.getElementById("no-uuid-modal")?.addEventListener("click", e => { if (e.target === e.currentTarget) document.getElementById("no-uuid-back")?.click(); });
+
+  document.getElementById("login-username-trigger")?.addEventListener("click", _toggleUsernameDropdown);
+  document.getElementById("login-username-trigger")?.addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === " ") _toggleUsernameDropdown();
+  });
+
+  document.getElementById("login-password")?.addEventListener("keydown", e => {
+    if (e.key === "Enter") doLogin();
+  });
+
+  document.addEventListener("click", e => {
+    const trigger = document.getElementById("login-username-trigger");
+    const drop    = document.getElementById("username-dropdown");
+    if (drop && trigger && !trigger.contains(e.target) && !drop.contains(e.target)) {
+      drop.style.display = "none";
+    }
+  });
+
+  document.getElementById("chat-login-modal")?.addEventListener("click", e => {
+    if (e.target === e.currentTarget) closeLoginModal();
+  });
+});
+
+// ── Header ───────────────────────────────────────────────────────────────────
+
+function updateHeaderUser() {
+  const loginBtn  = document.getElementById("header-login-btn");
+  const userInfo  = document.getElementById("header-user-info");
+  const nameEl    = document.getElementById("header-username");
+  const avatarEl  = document.getElementById("header-avatar");
+
+  if (chatToken && chatUser) {
+    if (loginBtn)  loginBtn.style.display  = "none";
+    if (userInfo)  userInfo.style.display  = "flex";
+    if (nameEl)    nameEl.textContent      = chatUser;
+    if (avatarEl) {
+      const name = chatUser;
+      avatarEl.onerror = () => {
+        avatarEl.src = `https://mc-heads.net/avatar/${encodeURIComponent(name)}/28`;
+        avatarEl.onerror = null;
+      };
+      avatarEl.src = `${API_BASE}/api/chat/avatar/${encodeURIComponent(name.toLowerCase())}`;
+    }
+  } else {
+    if (loginBtn)  loginBtn.style.display  = "";
+    if (userInfo)  userInfo.style.display  = "none";
+  }
+
+  updateSettingsAccount();
+}
+
+function chatLogout() {
+  chatToken      = null;
+  chatUser       = null;
+  chatPerms      = null;
+  chatAuthorized = false;
+  chatRole       = null;
+  chatTempSince  = null;
+  lastMsgTs      = 0;
+  sessionStorage.removeItem(CHAT_TOKEN_KEY);
+  sessionStorage.removeItem(CHAT_USER_KEY);
+  sessionStorage.removeItem("mc_chat_perms");
+  sessionStorage.removeItem("mc_chat_authorized");
+  sessionStorage.removeItem("mc_chat_role");
+  sessionStorage.removeItem("mc_chat_temp_since");
+  if (chatPollTimer) { clearInterval(chatPollTimer); chatPollTimer = null; }
+  if (_chatSSE) { _chatSSE.close(); _chatSSE = null; }
+  updateHeaderUser();
+  initChatTab();
+}
+
+// ── Login Modal ──────────────────────────────────────────────────────────────
+
+async function openLoginModal() {
+  const modal = document.getElementById("chat-login-modal");
+  if (!modal) return;
+  modal.style.display = "flex";
+  const alertEl = document.getElementById("login-alert");
+  if (alertEl) alertEl.innerHTML = "";
+  if (!_usernameCache) await prefetchUsernames();
+  _populateUsernameSelect();
+  const drop = document.getElementById("username-dropdown");
+  if (drop) drop.style.display = "block";
+  const search = document.getElementById("username-search");
+  if (search) { search.value = ""; _renderUsernameItems(); search.focus(); }
+}
+
+function closeLoginModal() {
+  const modal = document.getElementById("chat-login-modal");
+  if (modal) modal.style.display = "none";
+  document.getElementById("username-dropdown").style.display = "none";
+}
+
+// ── Username Autocomplete ────────────────────────────────────────────────────
+
+async function prefetchUsernames() {
+  try {
+    const r = await fetch(`${API_BASE}/api/chat/usernames`);
+    if (r.ok) {
+      _usernameCache = await r.json();
+      _populateUsernameSelect();
+    }
+  } catch (e) {}
+}
+
+function _renderUsernameItems(filter = "") {
+  const list = document.getElementById("username-options");
+  if (!list || !_usernameCache) return;
+  const lower = filter.toLowerCase();
+  const matches = lower
+    ? _usernameCache.filter(u => u.toLowerCase().startsWith(lower))
+    : _usernameCache;
+  list.innerHTML = matches.map(u =>
+    `<div class="username-select-item" onmousedown="_pickLoginUsername('${escHtml(u)}')">`+
+    `<img src="https://mc-heads.net/avatar/${encodeURIComponent(u)}/20" width="20" height="20" `+
+    `style="border-radius:3px;flex-shrink:0" onerror="this.style.display='none'">`+
+    `${escHtml(u)}</div>`
+  ).join("") || `<div style="padding:8px 10px;color:var(--muted);font-size:0.85rem">No match</div>`;
+}
+
+function _populateUsernameSelect() {
+  const drop = document.getElementById("username-dropdown");
+  if (!drop) return;
+  if (!drop.querySelector("#username-search")) {
+    drop.innerHTML =
+      `<div style="padding:6px 8px;border-bottom:1px solid var(--border)">` +
+      `<input id="username-search" type="text" placeholder="Type to filter…" autocomplete="off" `+
+      `style="width:100%;box-sizing:border-box;font-size:0.85rem"></div>`+
+      `<div id="username-options"></div>`;
+    drop.querySelector("#username-search").addEventListener("input", e => {
+      _renderUsernameItems(e.target.value);
+    });
+    drop.querySelector("#username-search").addEventListener("keydown", e => {
+      if (e.key === "Escape") { drop.style.display = "none"; }
+    });
+  }
+  _renderUsernameItems();
+}
+
+function _toggleUsernameDropdown() {
+  const drop = document.getElementById("username-dropdown");
+  if (!drop) return;
+  const open = drop.style.display !== "none" && drop.style.display !== "";
+  if (open) {
+    drop.style.display = "none";
+  } else {
+    _populateUsernameSelect();
+    drop.style.display = "block";
+    const search = document.getElementById("username-search");
+    if (search) { search.value = ""; _renderUsernameItems(); search.focus(); }
+  }
+}
+
+function _pickLoginUsername(name) {
+  document.getElementById("login-username").value = name;
+  const label = document.getElementById("login-username-label");
+  if (label) {
+    label.style.color = "";
+    label.innerHTML =
+      `<img src="https://mc-heads.net/avatar/${encodeURIComponent(name)}/20" width="20" height="20" `+
+      `style="border-radius:3px;vertical-align:middle;margin-right:7px" onerror="this.style.display='none'">`+
+      escHtml(name);
+  }
+  document.getElementById("username-dropdown").style.display = "none";
+  document.getElementById("login-password")?.focus();
+}
+
+// ── Login ────────────────────────────────────────────────────────────────────
+
+async function _doAuth(endpoint) {
+  const uname   = document.getElementById("login-username")?.value.trim();
+  const pw      = document.getElementById("login-password")?.value;
+  const alertEl = document.getElementById("login-alert");
+  if (!uname || !pw) {
+    if (alertEl) alertEl.innerHTML = `<div class="alert alert-err">Enter username and password.</div>`;
+    return;
+  }
+  try {
+    const r = await fetch(`${API_BASE}${endpoint}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: uname, password: pw }),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || r.status);
+    onAuthSuccess(d);
+  } catch (e) {
+    if (alertEl) alertEl.innerHTML = `<div class="alert alert-err">${escHtml(e.message)}</div>`;
+  }
+}
+
+function doLogin() { return _doAuth("/api/chat/login"); }
+
+// ── Register modal ────────────────────────────────────────────────────────────
+
+function openRegisterModal() {
+  closeLoginModal();
+  const modal = document.getElementById("chat-register-modal");
+  if (!modal) return;
+  modal.style.display = "flex";
+  const alertEl = document.getElementById("reg-alert");
+  if (alertEl) alertEl.innerHTML = "";
+  const pwEl = document.getElementById("reg-password");
+  if (pwEl) pwEl.value = "";
+  document.getElementById("reg-username")?.focus();
+}
+
+function closeRegisterModal() {
+  const modal = document.getElementById("chat-register-modal");
+  if (modal) modal.style.display = "none";
+}
+
+async function submitRegister() {
+  const username = document.getElementById("reg-username")?.value.trim();
+  const password = document.getElementById("reg-password")?.value;
+  const alertEl  = document.getElementById("reg-alert");
+
+  if (!username || !password) {
+    if (alertEl) alertEl.innerHTML = `<div class="alert alert-err">Enter a username and password.</div>`;
+    return;
+  }
+  if (password.length < 8) {
+    if (alertEl) alertEl.innerHTML = `<div class="alert alert-err">Password must be at least 8 characters.</div>`;
+    return;
+  }
+
+  const btn = document.getElementById("reg-submit-btn");
+  btn.disabled = true;
+  btn.textContent = "Checking…";
+
+  try {
+    const r = await fetch(`${API_BASE}/api/chat/lookup/${encodeURIComponent(username)}`);
+    const d = await r.json();
+    closeRegisterModal();
+    if (d.found === true) {
+      _showUuidConfirm(d.name, d.uuid, password);
+    } else {
+      _showNoUuidWarn(username, password);
+    }
+  } catch (e) {
+    if (alertEl) alertEl.innerHTML = `<div class="alert alert-err">Lookup failed: ${escHtml(e.message)}</div>`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Register";
+  }
+}
+
+function _showUuidConfirm(mcName, uuid, password) {
+  const modal   = document.getElementById("uuid-confirm-modal");
+  const headImg = document.getElementById("uuid-confirm-head");
+  const nameEl  = document.getElementById("uuid-confirm-name");
+  if (headImg) headImg.src = `https://mc-heads.net/avatar/${encodeURIComponent(mcName)}/64`;
+  if (nameEl)  nameEl.textContent = mcName;
+  if (modal)   modal.style.display = "flex";
+
+  document.getElementById("uuid-confirm-yes").onclick = () => {
+    modal.style.display = "none";
+    _finalRegister(mcName, password, uuid, mcName);
+  };
+  document.getElementById("uuid-confirm-no").onclick = () => {
+    modal.style.display = "none";
+    openRegisterModal();
+  };
+}
+
+function _showNoUuidWarn(username, password) {
+  const modal  = document.getElementById("no-uuid-modal");
+  const nameEl = document.getElementById("no-uuid-name");
+  if (nameEl) nameEl.textContent = username;
+  if (modal)  modal.style.display = "flex";
+
+  document.getElementById("no-uuid-continue").onclick = () => {
+    modal.style.display = "none";
+    _finalRegister(username, password, "", "");
+  };
+  document.getElementById("no-uuid-back").onclick = () => {
+    modal.style.display = "none";
+    openRegisterModal();
+  };
+}
+
+async function _finalRegister(username, password, uuid, mc_username) {
+  try {
+    const body = { username, password };
+    if (uuid)        body.uuid = uuid;
+    if (mc_username) body.mc_username = mc_username;
+    const r = await fetch(`${API_BASE}/api/chat/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || r.status);
+    onAuthSuccess(d);
+  } catch (e) {
+    openRegisterModal();
+    const alertEl = document.getElementById("reg-alert");
+    if (alertEl) alertEl.innerHTML = `<div class="alert alert-err">${escHtml(e.message)}</div>`;
+  }
+}
+
+function onAuthSuccess(d) {
+  chatToken      = d.token;
+  chatUser       = d.username;
+  chatPerms      = d.permissions || null;
+  chatAuthorized = d.authorized  || false;
+  chatRole       = d.role        || null;
+  chatTempSince  = d.temp_since  || null;
+  sessionStorage.setItem(CHAT_TOKEN_KEY, chatToken);
+  sessionStorage.setItem(CHAT_USER_KEY,  chatUser);
+  if (chatPerms) sessionStorage.setItem("mc_chat_perms", JSON.stringify(chatPerms));
+  sessionStorage.setItem("mc_chat_authorized", chatAuthorized ? "true" : "false");
+  sessionStorage.setItem("mc_chat_role", chatRole || "");
+  sessionStorage.setItem("mc_chat_temp_since", chatTempSince ? String(chatTempSince) : "");
+  closeLoginModal();
+  closeRegisterModal();
+  updateHeaderUser();
+  prefetchUsernames();
+  const root = document.getElementById("chat-root");
+  if (root) initChatTab();
+}
+
+// ── Restriction helpers ───────────────────────────────────────────────────────
+
+/** True only when role="temp" (no linked Minecraft account). */
+function _isRestricted() {
+  return chatRole === "temp";
+}
+
+// ── Toast + permission check ──────────────────────────────────────────────────
+
+function showToast(msg, type) {
+  let toast = document.getElementById("mc-toast");
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "mc-toast";
+    toast.className = "toast";
+    document.body.appendChild(toast);
+  }
+  toast.textContent = msg;
+  toast.style.borderColor = type === "err" ? "var(--red)" : type === "ok" ? "var(--green)" : "var(--border)";
+  toast.style.color       = type === "err" ? "var(--red)" : type === "ok" ? "var(--green)" : "var(--text)";
+  toast.classList.add("toast-show");
+  clearTimeout(toast._timer);
+  // errors linger longer — they carry information the user didn't ask for
+  toast._timer = setTimeout(() => toast.classList.remove("toast-show"), type === "err" ? 5000 : 3000);
+}
+
+function checkPerm(perm) {
+  if (!chatToken) {
+    showToast("Log in to use this feature");
+    openLoginModal();
+    return false;
+  }
+  if (chatPerms && chatPerms[perm] === false) {
+    showToast("Link a Minecraft account in Settings to unlock this");
+    return false;
+  }
+  return true;
+}
+
+// ── Chat Tab ─────────────────────────────────────────────────────────────────
+
+function initChatTab() {
+  const root = document.getElementById("chat-root");
+  if (!root) return;
+
+  root.innerHTML = `
+    <div class="chat-layout">
+      ${chatToken ? `
+      <div class="chat-sidebar" id="chat-sidebar">
+        <div class="chat-sidebar-section">
+          <button class="chat-ch-btn ${currentChannel === "general" ? "active" : ""}" data-ch="general" id="chat-general-btn"># General</button>
+        </div>
+        <div class="chat-sidebar-section" id="chat-dm-section" style="display:none">
+          <div class="chat-sidebar-label">Direct Messages</div>
+          <div id="chat-dm-channels"></div>
+        </div>
+        <div class="chat-sidebar-section" id="chat-admin-dm-section" style="display:none">
+          <div class="chat-sidebar-label">Admin DMs</div>
+          <div id="chat-admin-dm-channels"></div>
+        </div>
+        ${(!chatPerms || chatPerms.can_dm !== false) ? `<button class="btn btn-secondary" id="btn-new-dm" style="font-size:0.75rem;padding:3px 8px;margin-top:8px;width:100%">+ New DM</button>` : ""}
+      </div>` : ""}
+      <div class="chat-main">
+        <div class="chat-channel-header" id="chat-channel-header"># general</div>
+        <div class="chat-discord-bar" id="chat-discord-bar" style="display:none"></div>
+        <div id="chat-messages" class="chat-messages"></div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <input type="text" id="chat-input"
+            placeholder="${chatToken ? "Message #general" : "Log in to chat"}"
+            style="flex:1" maxlength="500" autocomplete="off"
+            ${chatToken ? "" : "readonly"}>
+          <button class="btn btn-primary" id="chat-send-btn">
+            ${chatToken ? "Send" : "Log in"}
+          </button>
+        </div>
+      </div>
+    </div>`;
+
+  document.getElementById("chat-general-btn")?.addEventListener("click", () => switchChannel("general"));
+  _loadDynamicChannels();
+  _loadDiscordInfo();
+
+  const sendBtn = document.getElementById("chat-send-btn");
+  const input   = document.getElementById("chat-input");
+
+  if (chatToken) {
+    sendBtn.addEventListener("click", sendMessage);
+    input.addEventListener("keydown", e => { if (e.key === "Enter") sendMessage(); });
+    document.getElementById("btn-new-dm")?.addEventListener("click", _showNewDmPicker);
+  } else {
+    sendBtn.addEventListener("click", openLoginModal);
+    input.addEventListener("click",   openLoginModal);
+  }
+
+  lastMsgTs = 0;
+  switchChannel(currentChannel);
+  if (chatPollTimer) clearInterval(chatPollTimer);
+  chatPollTimer = setInterval(() => fetchMessages(), 3000);
+  _startChatSSE();
+}
+
+function _startChatSSE() {
+  if (!window.EventSource) return;
+  if (_chatSSE) { _chatSSE.close(); _chatSSE = null; }
+  _chatSSE = new EventSource(`${API_BASE}/api/events?channels=chat,chat_delete,chat_edit`);
+  const _onPrivate = () => currentChannel.startsWith("dm");   // dm: and dm-admin:
+  _chatSSE.addEventListener("chat", e => {
+    try {
+      const msg = JSON.parse(e.data);
+      // Private channels only get a content-free ping; fetch through the API
+      if (msg.private ? _onPrivate() : msg.channel === currentChannel) fetchMessages();
+    } catch (err) { /* ignore bad JSON */ }
+  });
+  // A message was deleted or edited (Discord bridge): redraw the channel
+  const _redraw = e => {
+    try {
+      const msg = JSON.parse(e.data);
+      if (msg.private ? _onPrivate() : msg.channel === currentChannel) switchChannel(currentChannel);
+    } catch (err) { /* ignore bad JSON */ }
+  };
+  _chatSSE.addEventListener("chat_delete", _redraw);
+  _chatSSE.addEventListener("chat_edit", _redraw);
+  _chatSSE.onopen = () => {
+    clearInterval(chatPollTimer);
+    chatPollTimer = setInterval(() => fetchMessages(), 30000);
+  };
+  _chatSSE.onerror = () => {
+    clearInterval(chatPollTimer);
+    chatPollTimer = setInterval(() => fetchMessages(), 3000);
+  };
+}
+
+async function _loadDynamicChannels() {
+  if (!chatToken) return;
+  try {
+    const r = await fetch(`${API_BASE}/api/chat/channels`, {
+      headers: { "X-Chat-Token": chatToken },
+    });
+    if (!r.ok) return;
+    _channelList = await r.json();
+
+    const dmChannels = _channelList.filter(c => c.type === "dm");
+    const adminDmChannels = _channelList.filter(c => c.type === "dm-admin");
+
+    const dmSection = document.getElementById("chat-dm-section");
+    const dmEl = document.getElementById("chat-dm-channels");
+    if (dmChannels.length && dmEl && dmSection) {
+      dmSection.style.display = "";
+      dmEl.innerHTML = dmChannels.map(ch =>
+        `<button class="chat-ch-btn ${ch.id === currentChannel ? "active" : ""}" data-ch="${escHtml(ch.id)}">@ ${escHtml(ch.name)}</button>`
+      ).join("");
+      dmEl.querySelectorAll(".chat-ch-btn").forEach(btn => {
+        btn.addEventListener("click", () => switchChannel(btn.dataset.ch));
+      });
+    }
+
+    const adminSection = document.getElementById("chat-admin-dm-section");
+    const adminEl = document.getElementById("chat-admin-dm-channels");
+    if (adminDmChannels.length && adminEl && adminSection) {
+      adminSection.style.display = "";
+      adminEl.innerHTML = adminDmChannels.map(ch => {
+        const icon = ch.type === "dm-admin" ? "📬" : "@";
+        return `<button class="chat-ch-btn ${ch.id === currentChannel ? "active" : ""}" data-ch="${escHtml(ch.id)}">${icon} ${escHtml(ch.name)}</button>`;
+      }).join("");
+      adminEl.querySelectorAll(".chat-ch-btn").forEach(btn => {
+        btn.addEventListener("click", () => switchChannel(btn.dataset.ch));
+      });
+    }
+  } catch (e) {}
+}
+
+function switchChannel(channelId) {
+  currentChannel = channelId;
+  lastMsgTs = 0;
+  _renderDiscordBar();
+
+  // Update active states
+  document.querySelectorAll("#chat-sidebar .chat-ch-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.ch === channelId);
+  });
+
+  // Update header
+  const header = document.getElementById("chat-channel-header");
+  if (header) {
+    const ch = _channelList.find(c => c.id === channelId);
+    if (channelId.startsWith("dm:")) {
+      header.textContent = `@ ${ch ? ch.name : channelId}`;
+    } else if (channelId.startsWith("dm-admin:")) {
+      header.textContent = `📬 ${ch ? ch.name : "Admin DMs"}`;
+    } else {
+      header.textContent = `# ${ch ? ch.name : channelId}`;
+    }
+  }
+
+  // Update input placeholder
+  const input = document.getElementById("chat-input");
+  if (input && chatToken) {
+    if (channelId.startsWith("dm:")) {
+      const ch = _channelList.find(c => c.id === channelId);
+      input.placeholder = `Message ${ch ? ch.name : "DM"}`;
+    } else if (channelId.startsWith("dm-admin:")) {
+      input.placeholder = "Message admins…";
+    } else {
+      input.placeholder = `Message #${channelId}`;
+    }
+  }
+
+  // Clear and reload messages
+  const container = document.getElementById("chat-messages");
+  if (container) container.innerHTML = "";
+  fetchMessages();
+}
+
+// ── New DM picker ────────────────────────────────────────────────────────────
+
+function _showNewDmPicker() {
+  if (!checkPerm("can_dm")) return;
+
+  const existing = document.getElementById("new-dm-picker");
+  if (existing) { existing.remove(); return; }
+
+  const sidebar = document.getElementById("chat-sidebar");
+  if (!sidebar) return;
+
+  const picker = document.createElement("div");
+  picker.id = "new-dm-picker";
+  picker.className = "new-dm-picker";
+  picker.innerHTML = `
+    <input type="text" id="new-dm-search" placeholder="Search users…" autocomplete="off"
+      style="width:100%;font-size:0.82rem;margin-bottom:6px">
+    <div id="new-dm-results" style="max-height:120px;overflow-y:auto"></div>`;
+  sidebar.appendChild(picker);
+
+  const search = document.getElementById("new-dm-search");
+  search.focus();
+  _filterNewDmResults("");
+  search.addEventListener("input", e => _filterNewDmResults(e.target.value));
+  search.addEventListener("keydown", e => {
+    if (e.key === "Escape") picker.remove();
+  });
+  document.addEventListener("click", function closePicker(e) {
+    if (!picker.contains(e.target) && e.target.id !== "btn-new-dm") {
+      picker.remove();
+      document.removeEventListener("click", closePicker);
+    }
+  });
+}
+
+function _filterNewDmResults(filter) {
+  const el = document.getElementById("new-dm-results");
+  if (!el || !_usernameCache) return;
+  const lower = filter.toLowerCase();
+  const self = chatUser ? chatUser.toLowerCase() : "";
+  const matches = _usernameCache.filter(u => {
+    if (u.toLowerCase() === self) return false;
+    return !lower || u.toLowerCase().includes(lower);
+  });
+  el.innerHTML = matches.map(u =>
+    `<div class="new-dm-item" data-user="${escHtml(u.toLowerCase())}">
+      <img src="https://mc-heads.net/avatar/${encodeURIComponent(u)}/18" width="18" height="18"
+        style="border-radius:3px" onerror="this.style.display='none'">
+      ${escHtml(u)}</div>`
+  ).join("") || `<div style="color:var(--muted);font-size:0.82rem;padding:4px">No users found</div>`;
+  el.querySelectorAll(".new-dm-item").forEach(item => {
+    item.addEventListener("click", async () => {
+      const target = item.dataset.user;
+      try {
+        const r = await fetch(`${API_BASE}/api/chat/dm-start/${encodeURIComponent(target)}`, {
+          headers: { "X-Chat-Token": chatToken },
+        });
+        if (!r.ok) throw new Error((await r.json()).detail || r.status);
+        const d = await r.json();
+        document.getElementById("new-dm-picker")?.remove();
+        // Add channel to list if not present
+        const info = _usernameCache.find(u => u.toLowerCase() === target) || target;
+        if (!_channelList.find(c => c.id === d.channel)) {
+          _channelList.push({ id: d.channel, name: info, type: "dm" });
+        }
+        await _loadDynamicChannels();
+        switchChannel(d.channel);
+      } catch (e) {
+        alert("Failed: " + e.message);
+      }
+    });
+  });
+}
+
+// ── Messages ─────────────────────────────────────────────────────────────────
+
+// One fetch at a time: sendMessage and the SSE ping often fire together, and
+// two overlapping fetches with the same `since` would both append the message.
+let _fetchInFlight = null, _fetchAgain = false;
+async function fetchMessages() {
+  if (_fetchInFlight) { _fetchAgain = true; return _fetchInFlight; }
+  _fetchInFlight = (async () => {
+    try {
+      do { _fetchAgain = false; await _fetchMessagesOnce(); } while (_fetchAgain);
+    } finally { _fetchInFlight = null; }
+  })();
+  return _fetchInFlight;
+}
+
+async function _fetchMessagesOnce() {
+  const container = document.getElementById("chat-messages");
+  if (!container) { clearInterval(chatPollTimer); return; }
+  const channelAtStart = currentChannel;
+  const headers = {};
+  if (chatToken) headers["X-Chat-Token"] = chatToken;
+  try {
+    const r = await fetch(`${API_BASE}/api/chat/messages?channel=${encodeURIComponent(currentChannel)}&since=${lastMsgTs}&limit=50`, { headers });
+    if (!r.ok) return;
+    const msgs = await r.json();
+    if (!msgs.length || currentChannel !== channelAtStart) return;
+    const atBottom = container.scrollHeight - container.scrollTop <= container.clientHeight + 40;
+    msgs.forEach(m => {
+      if ((m.ts || 0) <= lastMsgTs) return;   // already shown
+      lastMsgTs = Math.max(lastMsgTs, m.ts || 0);
+      container.appendChild(buildMsgEl(m));
+    });
+    if (atBottom) container.scrollTop = container.scrollHeight;
+  } catch (e) {}
+}
+
+// ── Discord bridge ────────────────────────────────────────────────────────────
+
+let _discordInfo = null;
+
+async function _loadDiscordInfo() {
+  try {
+    if (!_discordInfo) {
+      const r = await fetch(`${API_BASE}/api/chat/discord-info`);
+      if (!r.ok) return;
+      _discordInfo = await r.json();
+    }
+    _renderDiscordBar();
+  } catch (e) {}
+}
+
+function _renderDiscordBar() {
+  const bar = document.getElementById("chat-discord-bar");
+  if (!bar || !_discordInfo || !_discordInfo.enabled) return;
+  const show = currentChannel === "general";
+  bar.style.display = show ? "" : "none";
+  if (!show || bar.childElementCount) return;
+  const label = document.createElement("span");
+  label.textContent = "#general is linked with our Discord server";
+  bar.appendChild(label);
+  if (_discordInfo.invite_url) {
+    const a = document.createElement("a");
+    a.href = _discordInfo.invite_url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.textContent = "Join on Discord →";
+    bar.appendChild(a);
+  }
+}
+
+/** A message that came from Discord. Built with DOM APIs, never innerHTML:
+ *  Discord names and text are arbitrary. */
+function _buildDiscordMsgEl(m) {
+  const div = document.createElement("div");
+  div.className = "chat-msg chat-from-discord";
+  const img = document.createElement("img");
+  img.className = "chat-avatar";
+  img.width = img.height = 20;
+  img.alt = "";
+  if (m.linked_user && m.mc_username) {
+    // Linked to a web account: same avatar as their web messages
+    img.src = `${API_BASE}/api/chat/avatar/${encodeURIComponent(m.mc_username.toLowerCase())}`;
+    img.onerror = () => { img.onerror = null; img.src = `https://mc-heads.net/avatar/${encodeURIComponent(m.uuid || m.mc_username)}/20`; };
+  } else {
+    img.src = /^https:\/\/(cdn|media)\.discordapp\.(com|net)\//.test(m.avatar_url || "")
+      ? m.avatar_url : "https://cdn.discordapp.com/embed/avatars/0.png";
+  }
+  const badge = document.createElement("span");
+  badge.className = "chat-discord-badge";
+  badge.textContent = "Discord";
+  badge.title = "Sent from Discord";
+  const name = document.createElement("span");
+  name.className = "chat-name chat-name-other";
+  name.textContent = m.username || "Discord user";
+  const text = document.createElement("span");
+  text.className = "chat-text";
+  text.style.whiteSpace = "pre-wrap";
+  text.textContent = m.text + (m.edited ? " (edited)" : "");
+  const ts = document.createElement("span");
+  ts.className = "chat-ts";
+  ts.textContent = m.ts ? new Date(m.ts * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+  div.append(img, badge, name, text, ts);
+  return div;
+}
+
+function buildMsgEl(m) {
+  if (m.source === "discord") return _buildDiscordMsgEl(m);
+  const div = document.createElement("div");
+
+  if (m.kind === "system") {
+    div.className = "chat-msg chat-system";
+    div.textContent = m.text;
+    return div;
+  }
+
+  if (m.kind === "automated") {
+    div.className = "chat-msg chat-automated";
+    const ts = m.ts ? new Date(m.ts * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+    div.innerHTML =
+      `<span class="chat-auto-badge">AUTO</span> ` +
+      `<span class="chat-text" style="white-space:pre-wrap">${escHtml(m.text)}</span>` +
+      `<span class="chat-ts">${ts}</span>`;
+    return div;
+  }
+
+  div.className = "chat-msg";
+  const ts = m.ts ? new Date(m.ts * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+  const mcName = m.mc_username || m.username;
+  // Own messages read mint, everyone else diamond-blue (per the design system)
+  const isMe = chatUser && mcName.toLowerCase() === chatUser.toLowerCase();
+  const avatarSrc = `${API_BASE}/api/chat/avatar/${encodeURIComponent(mcName.toLowerCase())}`;
+  const fallbackSrc = `https://mc-heads.net/avatar/${encodeURIComponent(m.uuid || m.username)}/20`;
+  div.innerHTML =
+    `<img src="${avatarSrc}" alt="" width="20" height="20" class="chat-avatar" `+
+    `onerror="this.src='${fallbackSrc}';this.onerror=null">` +
+    `<span class="chat-name${isMe ? "" : " chat-name-other"}">${escHtml(m.username)}</span>` +
+    `<span class="chat-text">${escHtml(m.text)}</span>` +
+    `<span class="chat-ts">${ts}</span>`;
+  return div;
+}
+
+async function sendMessage() {
+  const input = document.getElementById("chat-input");
+  const text  = input?.value.trim();
+  if (!text || !chatToken) return;
+  input.disabled = true;
+  try {
+    const r = await fetch(`${API_BASE}/api/chat/send`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Chat-Token": chatToken },
+      body: JSON.stringify({ text, channel: currentChannel }),
+    });
+    if (!r.ok) {
+      const d = await r.json();
+      if (r.status === 401) {
+        chatToken = null; chatUser = null;
+        sessionStorage.removeItem(CHAT_TOKEN_KEY);
+        sessionStorage.removeItem(CHAT_USER_KEY);
+        updateHeaderUser();
+        initChatTab();
+        openLoginModal();
+        const alertEl = document.getElementById("login-alert");
+        if (alertEl) alertEl.innerHTML = `<div class="alert alert-err">Session expired — please log in again.</div>`;
+        return;
+      }
+      if (r.status === 403) {
+        showToast(d.detail || "Permission denied");
+        return;
+      }
+      throw new Error(d.detail || r.status);
+    }
+    input.value = "";
+    await fetchMessages();
+    // Refresh channels if this was a new DM
+    if (currentChannel.startsWith("dm:") || currentChannel.startsWith("dm-admin:")) {
+      _loadDynamicChannels();
+    }
+  } catch (e) {
+    const container = document.getElementById("chat-messages");
+    if (container) {
+      const err = document.createElement("div");
+      err.className = "chat-msg chat-system";
+      err.style.color = "var(--red)";
+      err.textContent = "Send failed: " + e.message;
+      container.appendChild(err);
+    }
+  } finally {
+    if (input) input.disabled = false;
+    input?.focus();
+  }
+}
+
+// ── Settings: Account ────────────────────────────────────────────────────────
+
+function updateSettingsAccount() {
+  const loggedIn   = document.getElementById("settings-logged-in");
+  const loggedOut  = document.getElementById("settings-logged-out");
+  const notifBox   = document.getElementById("acct-notify-box");
+  const notifLogin = document.getElementById("notify-logged-out");
+  if (!loggedIn || !loggedOut) return;
+  if (chatToken && chatUser) {
+    loggedOut.style.display = "none";
+    loggedIn.style.display  = "";
+
+    const restricted = _isRestricted();
+
+    // Show/hide full settings based on restriction
+    const fieldsToToggle = [
+      "acct-field-display-name",
+      "acct-field-new-password",
+      "acct-field-confirm-password",
+      "acct-save-btn",
+      "acct-field-avatar",
+    ];
+    fieldsToToggle.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = restricted ? "none" : "";
+    });
+
+    // Notifications section: needs a full (non-temp) account
+    if (notifBox)   notifBox.style.display   = restricted ? "none" : "";
+    if (notifLogin) {
+      notifLogin.style.display = restricted ? "" : "none";
+      if (restricted) notifLogin.innerHTML =
+        "Link a Minecraft account to set up personal push notifications.";
+    }
+    if (!restricted) loadNotifyPrefs();
+
+    // Expiry notice for temp/unverified accounts
+    const notice = document.getElementById("acct-temp-notice");
+    if (notice) {
+      if (restricted && chatTempSince) {
+        const expiryTs  = chatTempSince + 7 * 86400;
+        const countdown = fmtCountdown(expiryTs);
+        const expired   = countdown === "expired";
+        notice.innerHTML =
+          `<div class="alert alert-err" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">` +
+          `<span>⏱ Temporary account</span>` +
+          `<strong style="font-size:1.05rem;font-variant-numeric:tabular-nums">${countdown}</strong>` +
+          `<span>${expired ? "— account will be deleted soon" : "remaining"}</span>` +
+          `</div>`;
+        notice.style.display = "";
+      } else if (restricted) {
+        notice.innerHTML = `<div class="alert alert-err">⏱ Temporary account. Link a Minecraft account to keep access.</div>`;
+        notice.style.display = "";
+      } else {
+        notice.style.display = "none";
+      }
+    }
+
+    const nameInput = document.getElementById("acct-display-name");
+    if (nameInput) nameInput.placeholder = chatUser;
+
+    const mcLinkEl = document.getElementById("mc-link-display");
+    if (mcLinkEl) {
+      if (chatAuthorized) {
+        mcLinkEl.innerHTML =
+          `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">` +
+          `<img src="https://mc-heads.net/avatar/${encodeURIComponent(chatUser)}/32" ` +
+          `width="32" height="32" style="border-radius:4px" onerror="this.style.display='none'">` +
+          `<span style="font-weight:600">${escHtml(chatUser)}</span>` +
+          `<button class="btn btn-secondary" style="font-size:0.78rem;padding:3px 10px" onclick="openMcLinkModal()">Change</button>` +
+          `</div>`;
+      } else {
+        mcLinkEl.innerHTML =
+          `<div class="alert alert-err" style="margin-bottom:8px">No Minecraft account linked — you can't start/stop the server, vote, or send DMs.</div>` +
+          `<button class="btn btn-primary" style="font-size:0.85rem" onclick="openMcLinkModal()">Link Minecraft Account</button>`;
+      }
+    }
+  } else {
+    loggedIn.style.display  = "none";
+    loggedOut.style.display = "";
+    if (notifBox) notifBox.style.display = "none";
+    if (notifLogin) {
+      notifLogin.style.display = "";
+      notifLogin.innerHTML =
+        `<a href="javascript:void(0)" onclick="openLoginModal()" style="color:var(--accent)">Log in</a>` +
+        ` to set up personal push notifications.`;
+    }
+  }
+  if (typeof updateSteamDeckSection === "function") updateSteamDeckSection();
+  updateDiscordLinkSection();
+}
+
+// ── Settings: Personal notifications ─────────────────────────────────────────
+// Every type is trinary: On / Off / If On Server (fires only while your
+// linked MC account is online on the server).
+
+const NOTIFY_PREF_GROUPS = [
+  ["Server", [
+    ["server_started", "Server started"],
+    ["server_stopped", "Server stopped"],
+    ["timeout_warnings", "Server timeout warnings"],
+  ]],
+  ["Players", [
+    ["player_joined", "Player logged on"],
+    ["player_left", "Player logged off"],
+    ["game_chat", "Game chat"],
+  ]],
+  ["Community", [
+    ["announcements", "New announcements"],
+    ["polls", "New polls & poll results"],
+    ["account_created", "New account creation"],
+    ["content_updates", "Mod / world / version updates"],
+    ["weekly_digest", "Weekly digest"],
+  ]],
+];
+
+function _notifyRow(kind, key, label, mode, idx) {
+  const radios = [["on", "On"], ["off", "Off"], ["if_on_server", "If On Server"]].map(([v, t]) =>
+    `<label class="np-mode${mode === v ? " active" : ""}">` +
+    `<input type="radio" name="np-${idx}" value="${v}" data-kind="${kind}" data-key="${escHtml(key)}" ${mode === v ? "checked" : ""}>${t}</label>`
+  ).join("");
+  return `<div class="np-row"><span class="np-label">${escHtml(label)}</span><span class="np-modes">${radios}</span></div>`;
+}
+
+async function loadNotifyPrefs() {
+  const box = document.getElementById("acct-notify-box");
+  if (!box || !chatToken) return;
+  try {
+    const r = await fetch(`${API_BASE}/api/chat/notify-prefs`, {
+      headers: { "X-Chat-Token": chatToken },
+    });
+    if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.detail || r.status); }
+    const d = await r.json();
+
+    let idx = 0;
+    let html =
+      `<p style="color:var(--muted);font-size:0.78rem;margin:0 0 10px">` +
+      `<strong>If On Server</strong> = notify only while your Minecraft account is logged into the server.</p>`;
+    const subSection = (name, rowsHtml) =>
+      `<details class="np-sub" open><summary>${escHtml(name)}</summary>` +
+      `<div class="np-sub-body">${rowsHtml}</div></details>`;
+    for (const [group, rows] of NOTIFY_PREF_GROUPS) {
+      html += subSection(group, rows.map(([key, label]) =>
+        _notifyRow("pref", key, label, d.prefs[key] || "off", idx++)).join(""));
+    }
+    // Channel rows come from the API: public channels, then one row per
+    // other registered user (covers DM threads that don't exist yet)
+    const chRow = r =>
+      _notifyRow("channel", r.id, r.label, (d.channels || {})[r.id] || "off", idx++);
+    const allRows = d.channel_rows || [];
+    html += subSection("Chat channels",
+      allRows.filter(r => r.group === "channels").map(chRow).join(""));
+    const dmDefaultRows = allRows.filter(r => r.group === "dms_default");
+    const dmRows = allRows.filter(r => r.group === "dms");
+    if (dmRows.length || dmDefaultRows.length) {
+      const defaultHtml = dmDefaultRows.map(r => {
+        const mode = (d.channels || {})[r.id] || "off";
+        const rowHtml = _notifyRow("channel", r.id, r.label, mode, idx++);
+        return `<div class="np-dm-default">${rowHtml}</div>`;
+      }).join("");
+      html += subSection("Direct messages (per user)", defaultHtml + dmRows.map(chRow).join(""));
+    }
+    html +=
+      `<div style="color:var(--muted);font-size:0.8rem;line-height:1.6;margin-top:12px">` +
+      `Subscribe in the ntfy app (or browser) to your private topic — don't share it:<br>` +
+      `<code style="user-select:all">${escHtml(d.topic)}</code> ` +
+      `<a href="${escHtml(d.topic_url)}" target="_blank" rel="noopener" style="color:var(--accent)">Open in browser ↗</a>` +
+      `</div>`;
+    box.innerHTML = html;
+
+    box.querySelectorAll("input[type=radio]").forEach(input => {
+      input.addEventListener("change", () => saveNotifyPref(input));
+    });
+  } catch (e) {
+    box.innerHTML = `<span style="color:var(--red)">${escHtml(e.message)}</span>`;
+  }
+}
+
+async function saveNotifyPref(input) {
+  if (!chatToken) return;
+  const body = input.dataset.kind === "channel"
+    ? { channels: { [input.dataset.key]: input.value } }
+    : { prefs: { [input.dataset.key]: input.value } };
+  try {
+    const r = await fetch(`${API_BASE}/api/chat/notify-prefs`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", "X-Chat-Token": chatToken },
+      body: JSON.stringify(body),
+    });
+    if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.detail || r.status); }
+    // Re-highlight the active segment in this row
+    input.closest(".np-modes")?.querySelectorAll(".np-mode").forEach(l =>
+      l.classList.toggle("active", l.querySelector("input").checked));
+    showToast("Notification preference saved");
+  } catch (e) {
+    showToast("Saving failed: " + e.message);
+  }
+}
+
+async function saveAccountSettings() {
+  if (!chatToken) return;
+  const alertEl = document.getElementById("acct-alert");
+
+  const display  = document.getElementById("acct-display-name")?.value.trim() || null;
+  const newPw    = document.getElementById("acct-new-password")?.value || null;
+  const confPw   = document.getElementById("acct-confirm-password")?.value || null;
+
+  if (newPw && newPw !== confPw) {
+    if (alertEl) alertEl.innerHTML = `<div class="alert alert-err">Passwords do not match.</div>`;
+    return;
+  }
+
+  const body = {};
+  if (display !== null) body.display_name = display || null;
+  if (newPw) body.password = newPw;
+
+  try {
+    const r = await fetch(`${API_BASE}/api/chat/account`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", "X-Chat-Token": chatToken },
+      body: JSON.stringify(body),
+    });
+    if (!r.ok) { const d = await r.json(); throw new Error(d.detail || r.status); }
+    if (alertEl) alertEl.innerHTML = `<div class="alert alert-ok">Settings saved.</div>`;
+    setTimeout(() => { if (alertEl) alertEl.innerHTML = ""; }, 3000);
+    if (newPw) {
+      document.getElementById("acct-new-password").value = "";
+      document.getElementById("acct-confirm-password").value = "";
+    }
+  } catch (e) {
+    if (alertEl) alertEl.innerHTML = `<div class="alert alert-err">${escHtml(e.message)}</div>`;
+  }
+}
+
+async function uploadAvatar() {
+  if (!chatToken) return;
+  const input   = document.getElementById("acct-avatar-input");
+  const alertEl = document.getElementById("acct-alert");
+  const file    = input?.files[0];
+  if (!file) return;
+  const fd = new FormData();
+  fd.append("file", file);
+  try {
+    const r = await fetch(`${API_BASE}/api/chat/avatar`, {
+      method: "POST",
+      headers: { "X-Chat-Token": chatToken },
+      body: fd,
+    });
+    if (!r.ok) { const d = await r.json(); throw new Error(d.detail || r.status); }
+    if (alertEl) alertEl.innerHTML = `<div class="alert alert-ok">Avatar updated.</div>`;
+    setTimeout(() => { if (alertEl) alertEl.innerHTML = ""; }, 3000);
+    const avatarEl = document.getElementById("header-avatar");
+    if (avatarEl) {
+      avatarEl.src = `${API_BASE}/api/chat/avatar/${encodeURIComponent(chatUser.toLowerCase())}?t=${Date.now()}`;
+    }
+  } catch (e) {
+    if (alertEl) alertEl.innerHTML = `<div class="alert alert-err">${escHtml(e.message)}</div>`;
+  }
+}
+
+// ── MC link modal ─────────────────────────────────────────────────────────────
+
+function openMcLinkModal() {
+  const modal = document.getElementById("mc-link-modal");
+  if (!modal) return;
+  modal.style.display = "flex";
+  const alertEl = document.getElementById("mc-link-alert");
+  if (alertEl) alertEl.innerHTML = "";
+  const input = document.getElementById("mc-link-username");
+  if (input) { input.value = ""; input.focus(); }
+}
+
+function closeMcLinkModal() {
+  const modal = document.getElementById("mc-link-modal");
+  if (modal) modal.style.display = "none";
+}
+
+async function submitMcLink() {
+  const username = document.getElementById("mc-link-username")?.value.trim();
+  const alertEl  = document.getElementById("mc-link-alert");
+  if (!username) {
+    if (alertEl) alertEl.innerHTML = `<div class="alert alert-err">Enter a username.</div>`;
+    return;
+  }
+
+  const btn = document.getElementById("mc-link-submit-btn");
+  btn.disabled = true;
+  btn.textContent = "Checking…";
+
+  try {
+    const r = await fetch(`${API_BASE}/api/chat/lookup/${encodeURIComponent(username)}`);
+    const d = await r.json();
+    closeMcLinkModal();
+
+    if (d.found === true) {
+      // Show UUID confirm before linking
+      const modal   = document.getElementById("uuid-confirm-modal");
+      const headImg = document.getElementById("uuid-confirm-head");
+      const nameEl  = document.getElementById("uuid-confirm-name");
+      if (headImg) headImg.src = `https://mc-heads.net/avatar/${encodeURIComponent(d.name)}/64`;
+      if (nameEl)  nameEl.textContent = d.name;
+      if (modal)   modal.style.display = "flex";
+
+      document.getElementById("uuid-confirm-yes").onclick = async () => {
+        modal.style.display = "none";
+        await _saveMcLink(d.name, d.uuid);
+      };
+      document.getElementById("uuid-confirm-no").onclick = () => {
+        modal.style.display = "none";
+        openMcLinkModal();
+      };
+    } else {
+      if (alertEl) alertEl.innerHTML = `<div class="alert alert-err">${escHtml(username)} has no linked Java account.</div>`;
+      openMcLinkModal();
+    }
+  } catch (e) {
+    if (alertEl) alertEl.innerHTML = `<div class="alert alert-err">Lookup failed: ${escHtml(e.message)}</div>`;
+    openMcLinkModal();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Verify & Link";
+  }
+}
+
+async function _saveMcLink(mc_username, uuid) {
+  try {
+    const r = await fetch(`${API_BASE}/api/chat/mc-link`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", "X-Chat-Token": chatToken },
+      body: JSON.stringify({ mc_username, uuid }),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || r.status);
+    // Update local state — role cleared server-side when MC account is linked
+    chatUser       = d.username;
+    chatPerms      = d.permissions;
+    chatAuthorized = true;
+    chatRole       = d.role ?? null;
+    chatTempSince  = null;
+    sessionStorage.setItem(CHAT_USER_KEY, chatUser);
+    sessionStorage.setItem("mc_chat_perms", JSON.stringify(chatPerms));
+    sessionStorage.setItem("mc_chat_authorized", "true");
+    sessionStorage.setItem("mc_chat_role", chatRole || "");
+    sessionStorage.setItem("mc_chat_temp_since", "");
+    updateHeaderUser();
+    updateSettingsAccount();  // re-render settings immediately — no page reload needed
+    initChatTab();            // re-render channel list to show all channels
+    showToast("Minecraft account linked!");
+  } catch (e) {
+    openMcLinkModal();
+    const alertEl = document.getElementById("mc-link-alert");
+    if (alertEl) alertEl.innerHTML = `<div class="alert alert-err">${escHtml(e.message)}</div>`;
+  }
+}
+
+
+// ── Discord account link (Settings → Discord) ────────────────────────────────
+
+let _discordLinkPoll = null;
+
+async function updateDiscordLinkSection() {
+  const sec = document.getElementById("sec-discord");
+  const root = document.getElementById("discord-link-root");
+  if (!sec || !root) return;
+  if (_discordInfo === null) await _loadDiscordInfo();
+  if (!_discordInfo || !_discordInfo.enabled) { sec.style.display = "none"; return; }
+  sec.style.display = "";
+  root.replaceChildren();
+  if (!chatToken) {
+    const a = document.createElement("a");
+    a.href = "javascript:void(0)"; a.style.color = "var(--accent)"; a.textContent = "Log in";
+    a.addEventListener("click", openLoginModal);
+    root.append(a, " to link your Discord account.");
+    return;
+  }
+  let st;
+  try {
+    const r = await fetch(`${API_BASE}/api/chat/discord-link`, { headers: { "X-Chat-Token": chatToken } });
+    if (!r.ok) return;
+    st = await r.json();
+  } catch (e) { return; }
+  _renderDiscordLink(root, st);
+}
+
+function _renderDiscordLink(root, st, code) {
+  root.replaceChildren();
+  const p = (txt) => { const el = document.createElement("p"); el.style.margin = "0 0 10px"; el.textContent = txt; return el; };
+  if (st.linked) {
+    clearInterval(_discordLinkPoll); _discordLinkPoll = null;
+    const line = p("");
+    line.append("✅ Linked to ");
+    const b = document.createElement("strong"); b.textContent = st.discord_name || "your Discord account";
+    line.append(b, ". Your messages from Discord show under your website name, and you can use /start there.");
+    const btn = document.createElement("button");
+    btn.className = "btn btn-secondary"; btn.style.fontSize = "0.82rem"; btn.textContent = "Unlink Discord";
+    btn.addEventListener("click", async () => {
+      if (!confirm("Unlink your Discord account?")) return;
+      await fetch(`${API_BASE}/api/chat/discord-link`, { method: "DELETE", headers: { "X-Chat-Token": chatToken } });
+      updateDiscordLinkSection();
+    });
+    root.append(line, btn);
+    return;
+  }
+  root.append(p("Link your Discord account so your Discord messages show under your website name, and so you can start the server with /start in Discord."));
+  if (code) {
+    const box = document.createElement("div");
+    box.style.cssText = "display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap";
+    const c = document.createElement("code");
+    c.textContent = code;
+    c.style.cssText = "font-size:1.4rem;letter-spacing:0.2em;padding:4px 10px;background:var(--surface2,#222);border-radius:6px";
+    const cmd = `/link code:${code}`;
+    const copy = document.createElement("button");
+    copy.className = "btn btn-secondary"; copy.style.fontSize = "0.8rem"; copy.textContent = "Copy /link command";
+    copy.addEventListener("click", () => {
+      navigator.clipboard?.writeText(cmd).then(() => showToast("Copied — paste it in Discord", "ok"));
+    });
+    box.append(c, copy);
+    root.append(box, p("In any channel on our Discord server, type /link and paste this code. It works once and expires in 10 minutes. This page updates when it's done."));
+    clearInterval(_discordLinkPoll);
+    const until = Date.now() + 10 * 60 * 1000;
+    _discordLinkPoll = setInterval(async () => {
+      if (Date.now() > until || !document.getElementById("discord-link-root")) {
+        clearInterval(_discordLinkPoll); _discordLinkPoll = null; return;
+      }
+      try {
+        const r = await fetch(`${API_BASE}/api/chat/discord-link`, { headers: { "X-Chat-Token": chatToken } });
+        if (r.ok && (await r.json()).linked) updateDiscordLinkSection();
+      } catch (e) {}
+    }, 5000);
+  }
+  const btn = document.createElement("button");
+  btn.className = "btn btn-primary"; btn.style.fontSize = "0.85rem";
+  btn.textContent = code ? "Get a new code" : "Link Discord";
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    try {
+      const r = await fetch(`${API_BASE}/api/chat/discord-link`, { method: "POST", headers: { "X-Chat-Token": chatToken } });
+      const d = await r.json();
+      if (!r.ok) { showToast(d.detail || "Couldn't get a code", "err"); return; }
+      _renderDiscordLink(root, { linked: false }, d.code);
+    } catch (e) { showToast("Couldn't get a code", "err"); }
+    finally { btn.disabled = false; }
+  });
+  root.append(btn);
+  if (_discordInfo.invite_url) {
+    const a = document.createElement("a");
+    a.href = _discordInfo.invite_url; a.target = "_blank"; a.rel = "noopener noreferrer";
+    a.style.cssText = "margin-left:12px;color:var(--accent)"; a.textContent = "Not on the Discord yet? Join →";
+    root.append(a);
+  }
+}
+
+
+// ── Sign up / link from Discord (/register link: ?discord_signup=<token>) ────
+
+document.addEventListener("DOMContentLoaded", () => {
+  const token = new URLSearchParams(location.search).get("discord_signup");
+  if (!token) return;
+  // Drop the one-time token from the address bar and history right away
+  const clean = new URL(location.href);
+  clean.searchParams.delete("discord_signup");
+  history.replaceState(null, "", clean.pathname + clean.search + clean.hash);
+  // API_BASE is picked at boot; wait for it
+  const start = Date.now();
+  const go = () => (typeof API_BASE === "string" && API_BASE) ? _openDiscordSignup(token)
+    : (Date.now() - start < 15000 ? setTimeout(go, 200) : null);
+  go();
+});
+
+async function _openDiscordSignup(token) {
+  const modal = document.getElementById("discord-signup-modal");
+  if (!modal) return;
+  const $ = id => document.getElementById(id);
+  const alertBox = $("ds-alert");
+  const showErr = msg => {
+    alertBox.replaceChildren();
+    const d = document.createElement("div");
+    d.className = "alert alert-err"; d.textContent = msg;
+    alertBox.append(d);
+  };
+  modal.style.display = "flex";
+  $("ds-cancel").onclick = () => { modal.style.display = "none"; };
+
+  let info;
+  try {
+    const r = await fetch(`${API_BASE}/api/chat/discord-signup/${encodeURIComponent(token)}`);
+    info = await r.json();
+    if (!r.ok) throw new Error(info.detail || "This link doesn't work any more.");
+  } catch (e) {
+    $("ds-title").textContent = "Link expired";
+    $("ds-body").style.display = "none";
+    showErr(e.message);
+    return;
+  }
+
+  const login = info.mode === "login";
+  $("ds-title").textContent = login ? "Log in to link Discord" : "Create your account";
+  $("ds-head").src = `https://mc-heads.net/avatar/${encodeURIComponent(info.uuid || info.mc_username)}/96`;
+  $("ds-name").textContent = info.username;
+  $("ds-sub").textContent = login
+    ? `You already have a website account. Enter its password to link it to Discord user ${info.discord_name || ""}.`
+    : `Pick a password for your website account. It will be linked to Discord user ${info.discord_name || ""}.`;
+  $("ds-confirm-field").style.display = login ? "none" : "";
+  $("ds-password").autocomplete = login ? "current-password" : "new-password";
+  $("ds-submit").textContent = login ? "Log in and link" : "Create account";
+  $("ds-password").focus();
+
+  const submit = async () => {
+    const pw = $("ds-password").value;
+    if (!login) {
+      if (pw.length < 8) return showErr("Password must be at least 8 characters.");
+      if (pw !== $("ds-confirm").value) return showErr("The passwords don't match.");
+    }
+    $("ds-submit").disabled = true;
+    try {
+      const r = await fetch(`${API_BASE}/api/chat/discord-signup`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, password: pw }),
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || "Something went wrong.");
+      modal.style.display = "none";
+      onAuthSuccess(d);
+      showToast(d.discord_linked
+        ? (login ? "Logged in and linked to Discord ✓" : "Account created and linked to Discord ✓")
+        : "Logged in, but your Discord account is linked elsewhere", d.discord_linked ? "ok" : "err");
+    } catch (e) {
+      showErr(e.message);
+    } finally {
+      $("ds-submit").disabled = false;
+    }
+  };
+  $("ds-submit").onclick = submit;
+  ["ds-password", "ds-confirm"].forEach(id =>
+    $(id).onkeydown = e => { if (e.key === "Enter") submit(); });
+}

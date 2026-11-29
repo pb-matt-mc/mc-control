@@ -1,0 +1,965 @@
+/* ============================================================
+   mc-control design system — tokens
+   (mc-control-design skill: green-tinted dark ramp, mint accent,
+   Space Grotesk / IBM Plex Sans / IBM Plex Mono)
+   ============================================================ */
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap');
+
+:root {
+  /* ---- Neutrals (dark, faint teal undertone) ---- */
+  --neutral-1000: #080a09;
+  --neutral-950:  #0e1110;
+  --neutral-900:  #141816;
+  --neutral-850:  #1a1f1d;
+  --neutral-800:  #222826;
+  --neutral-750:  #2a312e;
+  --neutral-700:  #3a423f;
+  --neutral-600:  #515b57;
+  --neutral-500:  #6b7570;
+  --neutral-400:  #9aa49f;
+  --neutral-300:  #c2ccc7;
+  --neutral-200:  #dde4e0;
+  --neutral-100:  #eef2f0;
+
+  /* ---- Mint accent ramp ---- */
+  --mint-700: #007a63;
+  --mint-600: #00a085;
+  --mint-500: #00b894;
+  --mint-400: #19ccaa;
+  --mint-300: #54e0c6;
+  --mint-soft: rgba(0, 184, 148, 0.12);
+
+  /* ---- Status ramps ---- */
+  --green-600: #2f9e44; --green-500: #46c25a; --green-400: #62d46f;
+  --green-soft: rgba(70, 194, 90, 0.12);
+  --red-600: #d63b30; --red-500: #f0564a; --red-400: #ff7468;
+  --red-soft: rgba(240, 86, 74, 0.12);
+  --amber-600: #d98a18; --amber-500: #f0a92e; --amber-400: #ffc25e;
+  --amber-soft: rgba(240, 169, 46, 0.12);
+  --blue-600: #2b82d4; --blue-500: #4d9eef; --blue-400: #74b6f5;
+  --blue-soft: rgba(77, 158, 239, 0.12);
+  --violet-500: #b07ee0; --violet-soft: rgba(176, 126, 224, 0.12);
+
+  /* ---- Semantic aliases ---- */
+  --bg-base:   var(--neutral-950);
+  --bg-sunken: var(--neutral-1000);
+  --surface-1: var(--neutral-900);
+  --surface-2: var(--neutral-850);
+  --surface-3: var(--neutral-800);
+  --border-strong: var(--neutral-700);
+  --text-strong: var(--neutral-100);
+  --text-body:   var(--neutral-200);
+  --text-muted:  var(--neutral-400);
+  --text-faint:  var(--neutral-500);
+  --text-on-accent: #06140f;
+  --accent-hover: var(--mint-400);
+  --accent-press: var(--mint-600);
+  --link: var(--mint-400);
+
+  /* ---- Type ---- */
+  --font-display: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+  --tracking-label: 0.08em;
+
+  /* ---- Radii (tight / blocky) ---- */
+  --radius-pixel: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+
+  /* ---- Effects ---- */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.55);
+  --shadow-modal: 0 20px 60px rgba(0, 0, 0, 0.65);
+  --shadow-inset: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+  --glow-on: 0 0 10px rgba(70, 194, 90, 0.65);
+  --glow-start: 0 0 10px rgba(240, 169, 46, 0.65);
+  --ring: 0 0 0 2px var(--bg-base), 0 0 0 4px var(--accent);
+  --ease-out: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-fast: 0.12s;
+  --dur-base: 0.2s;
+  --dur-slow: 0.35s;
+
+  /* ---- Legacy aliases (every existing rule + inline style keeps working) ---- */
+  --bg: var(--bg-base);
+  --bg2: var(--surface-1);
+  --bg3: var(--surface-2);
+  --border: var(--neutral-750);
+  --text: var(--text-body);
+  --muted: var(--text-muted);
+  --green: var(--green-500);
+  --red: var(--red-500);
+  --orange: var(--amber-500);
+  --blue: var(--blue-500);
+  --accent: var(--mint-500);
+  --radius: var(--radius-lg);
+  --font: var(--font-sans);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* Prevent any child from making the page horizontally scrollable.
+   Must be on html AND body — body-only doesn't work on iOS Safari. */
+html { overflow-x: hidden; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.5;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+header {
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+header h1 {
+  font-size: 1.2rem; font-weight: 700;
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+  color: var(--text-strong);
+  display: flex; align-items: center; gap: 10px;
+}
+header .subtitle { color: var(--muted); font-size: 0.85rem; font-family: var(--font-mono); }
+
+/* The Block brand mark — logo AND live status indicator:
+   dim grey when off, levitating + spinning while starting, mint + glow when on */
+.brand-mark { display: inline-block; vertical-align: middle; transition: filter var(--dur-slow) var(--ease-in-out); }
+.brand-mark.off { filter: grayscale(1) brightness(0.55); }
+.brand-mark.starting { animation: block-busy 2.4s var(--ease-in-out) infinite; }
+.brand-mark:not(.off):not(.starting) { filter: drop-shadow(0 0 6px rgba(0, 184, 148, 0.55)); }
+@keyframes block-levitate {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+/* levitate + spin in one keyframe (one transform, no wrapper element) */
+@keyframes block-busy {
+  0%   { transform: translateY(0)    rotate(0deg); }
+  50%  { transform: translateY(-3px) rotate(180deg); }
+  100% { transform: translateY(0)    rotate(360deg); }
+}
+
+/* Pixel art renders crisp, never smoothed */
+.pixelated { image-rendering: pixelated; }
+
+main { max-width: 900px; width: 100%; margin: 0 auto; padding: 24px 16px; }
+
+/* Status card — left accent rail tracks the live state */
+.status-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border-strong);
+  border-radius: var(--radius);
+  padding: 24px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  transition: border-left-color var(--dur-slow) var(--ease-in-out);
+}
+.status-card.is-on       { border-left-color: var(--green); }
+.status-card.is-starting { border-left-color: var(--orange); }
+.status-card.is-off      { border-left-color: var(--red); }
+.status-dot {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  transition: background 0.3s;
+}
+.status-dot.on  { background: var(--green);  box-shadow: var(--glow-on); }
+.status-dot.starting { background: var(--orange); box-shadow: var(--glow-start); animation: pulse-starting 1s ease-in-out infinite; }
+.status-dot.off { background: var(--red); }
+.status-dot.unknown { background: var(--muted); }
+@keyframes pulse-starting { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+.status-label { font-size: 26px; font-weight: 700; font-family: var(--font-display); letter-spacing: -0.02em; color: var(--text-strong); line-height: 1; }
+.status-card.is-on .status-label       { color: var(--green); }
+.status-card.is-starting .status-label { color: var(--orange); }
+.status-card.is-off .status-label      { color: var(--red); }
+.status-meta { color: var(--muted); font-size: 0.85rem; margin-top: 6px; }
+
+/* The Block hero — the status indicator itself. Two nested wrappers so the
+   levitate (translateY) and spin (rotate) transforms compose. */
+.status-hero {
+  width: 88px; height: 80px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.status-hero-mark {
+  display: block;
+  color: var(--neutral-600);
+  opacity: 0.55;
+  transition: color var(--dur-slow) var(--ease-in-out), opacity var(--dur-slow) var(--ease-in-out), filter var(--dur-slow) var(--ease-in-out);
+}
+.status-card.is-starting .status-hero-mark { color: var(--neutral-400); opacity: 1; }
+.status-card.is-on .status-hero-mark {
+  color: var(--accent); opacity: 1;
+  filter: drop-shadow(0 0 12px rgba(0, 184, 148, 0.55));
+}
+.status-card.is-on .status-hero-lev,
+.status-card.is-starting .status-hero-lev { animation: hero-levitate 2.4s var(--ease-in-out) infinite; }
+.status-card.is-on .status-hero-spin,
+.status-card.is-starting .status-hero-spin { animation: hero-spin 3.2s linear infinite; }
+@keyframes hero-levitate { 0%, 100% { transform: translateY(-4px); } 50% { transform: translateY(4px); } }
+@keyframes hero-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+/* Grid cards */
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 20px; }
+.card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+/* Signature device: UPPERCASE mono micro-label card headers */
+.card h3 {
+  font-size: 12px; font-family: var(--font-mono); font-weight: 500;
+  text-transform: uppercase; letter-spacing: var(--tracking-label);
+  color: var(--muted); margin-bottom: 10px;
+}
+.card .value { font-size: 1.6rem; font-weight: 700; font-family: var(--font-display); letter-spacing: -0.02em; color: var(--text-strong); }
+.card .value.small { font-size: 1rem; }
+
+/* Player list */
+.player-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.player-tag {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pixel);
+  padding: 2px 8px;
+  font-size: 0.85rem;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 16px;
+  border: none; border-radius: var(--radius-md);
+  cursor: pointer; font-size: 0.9rem; font-weight: 500;
+  font-family: var(--font-sans);
+  transition: opacity 0.15s, background 0.15s;
+}
+.btn:hover { opacity: 0.88; }
+.btn:active { opacity: 1; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn:focus-visible { outline: none; box-shadow: var(--ring); }
+.btn-primary { background: var(--accent); color: var(--text-on-accent); font-weight: 600; }
+.btn-primary:active { background: var(--accent-press); }
+.btn-secondary { background: var(--bg3); color: var(--text); border: 1px solid var(--border); }
+.btn-secondary:hover { background: var(--surface-3); opacity: 1; }
+.btn-danger { background: var(--red); color: #fff; }
+
+/* Log panel */
+.log-toggle {
+  background: none; border: none; color: var(--accent);
+  cursor: pointer; font-size: 0.9rem; padding: 0;
+  margin-bottom: 8px;
+}
+.log-panel {
+  /* Console reads as a recessed well: deepest bg + inset shadow */
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-inset);
+  padding: 16px;
+  max-height: 400px;
+  overflow-y: auto;
+  display: none;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+.log-panel.open { display: block; }
+.log-line { white-space: pre-wrap; word-break: break-word; padding: 1px 0; }
+.log-line.error { color: var(--red-400); }
+.log-line.chat { color: var(--blue-400); }
+.log-line.join { color: var(--green-400); }
+.log-line.leave { color: var(--amber-400); }
+.log-line.command { color: var(--violet-500); }
+
+/* Footer */
+footer {
+  text-align: center;
+  padding: 32px 16px 16px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+/* Spinner */
+.spinner {
+  display: inline-block; width: 14px; height: 14px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  vertical-align: middle;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Tabs */
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 20px;
+  /* width: 100% gives a concrete pixel width so overflow-x: auto
+     clips children instead of letting the container grow wider */
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;        /* Firefox */
+}
+.tabs::-webkit-scrollbar { display: none; } /* Chrome/Safari */
+.tab-btn {
+  background: none; border: none; color: var(--muted);
+  padding: 10px 16px; cursor: pointer; font-size: 0.9rem;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+  white-space: nowrap; flex-shrink: 0;
+  transition: color 0.2s;
+}
+.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+.tab-btn:hover { color: var(--text); }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* Forms */
+.field { margin-bottom: 14px; }
+.field label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+input[type="text"], input[type="password"], textarea, select {
+  width: 100%; background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 4px; color: var(--text); padding: 8px 10px;
+  font-size: 0.9rem; font-family: inherit;
+}
+input:focus, textarea:focus, select:focus {
+  outline: none; border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--mint-soft);
+}
+textarea { resize: vertical; min-height: 80px; font-family: var(--font-mono); }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+th { text-align: left; padding: 8px 12px; color: var(--muted); font-weight: 500; border-bottom: 1px solid var(--border); }
+td { padding: 8px 12px; border-bottom: 1px solid var(--border); }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--bg3); }
+
+/* Alerts — 12% soft tints per the design system */
+.alert { padding: 10px 14px; border-radius: var(--radius-sm); margin-bottom: 12px; font-size: 0.88rem; }
+.alert-ok { background: var(--green-soft); border: 1px solid var(--green-600); color: var(--green-400); }
+.alert-err { background: var(--red-soft); border: 1px solid var(--red-600); color: var(--red-400); }
+.alert-info { background: var(--blue-soft); border: 1px solid var(--blue-600); color: var(--blue-400); }
+
+/* Drag-drop zone */
+.dropzone {
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--radius);
+  padding: 32px;
+  text-align: center;
+  color: var(--muted);
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+.dropzone.dragover { border-color: var(--accent); background: #00b8941a; }
+
+/* Password gate overlay */
+#password-gate {
+  position: fixed; inset: 0;
+  background: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 999;
+}
+.gate-box {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 32px;
+  width: 320px;
+  box-shadow: var(--shadow-modal); /* modals truly float */
+}
+.gate-box h2 { margin-bottom: 20px; }
+
+/* Chat layout — channel sidebar + messages */
+.chat-layout { display: flex; gap: 12px; min-height: 380px; }
+.chat-sidebar {
+  width: 160px; flex-shrink: 0;
+  border-right: 1px solid var(--border); padding-right: 12px;
+  overflow-y: auto; max-height: 420px;
+}
+.chat-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.chat-sidebar-section { margin-bottom: 12px; }
+.chat-sidebar-label { font-size: 0.7rem; font-family: var(--font-mono); text-transform: uppercase; letter-spacing: var(--tracking-label); color: var(--muted); margin-bottom: 4px; padding: 0 4px; }
+.chat-ch-btn {
+  display: block; width: 100%; text-align: left;
+  background: none; border: none; color: var(--muted);
+  padding: 4px 8px; cursor: pointer; font-size: 0.82rem;
+  border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.chat-ch-btn:hover { background: var(--bg3); color: var(--text); }
+.chat-ch-btn.active { background: var(--bg3); color: var(--accent); font-weight: 600; }
+.chat-channel-header {
+  font-size: 0.85rem; font-weight: 600; color: var(--text);
+  padding: 0 0 8px 0; border-bottom: 1px solid var(--border);
+  margin-bottom: 8px;
+}
+
+/* New DM picker */
+.new-dm-picker {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 8px; margin-top: 8px;
+  box-shadow: var(--shadow-md);
+}
+.new-dm-item {
+  display: flex; align-items: center; gap: 6px;
+  padding: 4px 6px; cursor: pointer; font-size: 0.82rem; border-radius: 4px;
+}
+.new-dm-item:hover { background: var(--bg3); }
+
+/* Chat panel */
+.chat-messages {
+  flex: 1; min-height: 250px; max-height: 340px;
+  overflow-y: auto;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.chat-msg {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.chat-avatar {
+  border-radius: 2px;
+  flex-shrink: 0;
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
+.chat-name {
+  font-weight: 600;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.chat-name-other { color: var(--blue-400); }
+
+.chat-name::after { content: ":"; }
+
+.chat-text { flex: 1; }
+
+.chat-ts {
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.chat-system {
+  color: var(--muted);
+  font-style: italic;
+  font-size: 0.82rem;
+  justify-content: center;
+  text-align: center;
+}
+
+.chat-automated {
+  font-size: 0.82rem;
+  color: var(--orange);
+  padding: 4px 8px;
+  background: rgba(255, 152, 0, 0.08);
+  border-radius: 4px;
+  border-left: 3px solid var(--orange);
+}
+
+.chat-auto-badge {
+  font-size: 0.65rem;
+  font-weight: 700;
+  background: var(--orange);
+  color: var(--text-on-accent);
+  padding: 1px 5px;
+  border-radius: var(--radius-pixel);
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+/* Mod entries */
+.mod-entry {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.mod-entry:last-child { border-bottom: none; }
+.mod-header { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+.mod-name { font-weight: 600; font-size: 0.95rem; }
+.mod-version { font-size: 0.75rem; font-family: var(--font-mono); color: var(--muted); background: var(--bg3); padding: 1px 6px; border-radius: var(--radius-pixel); }
+.mod-desc { font-size: 0.85rem; color: var(--text); margin-bottom: 4px; line-height: 1.4; }
+.mod-meta { font-size: 0.75rem; color: var(--muted); font-family: var(--font-mono); }
+
+/* Timer — mono "instrument" voice, warning states escalate color */
+#timer-label { font-family: var(--font-mono); font-size: 0.82rem; }
+.timer-warning #timer-label { color: var(--orange) !important; }
+.timer-critical #timer-label { color: var(--red) !important; font-weight: 700; }
+
+/* Copy address button */
+.btn-copy {
+  background: none; border: none; color: var(--muted);
+  cursor: pointer; font-size: 0.85rem; padding: 0 4px;
+  vertical-align: middle; transition: color 0.2s;
+}
+.btn-copy:hover { color: var(--accent); }
+
+/* Username custom select */
+.username-select-trigger {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 7px 10px; cursor: pointer;
+  background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius);
+  font-size: 0.9rem; user-select: none;
+}
+.username-select-trigger:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.username-select-arrow { font-size: 0.75rem; color: var(--muted); margin-left: 6px; }
+.username-select-item {
+  padding: 7px 10px; cursor: pointer; font-size: 0.88rem;
+  display: flex; align-items: center; gap: 8px;
+}
+.username-select-item:hover { background: var(--bg3); }
+
+/* Autocomplete dropdown */
+.autocomplete-dropdown {
+  position: absolute; top: 100%; left: 0; right: 0;
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 0 0 var(--radius) var(--radius);
+  max-height: 180px; overflow-y: auto; z-index: 100;
+  display: none;
+  box-shadow: var(--shadow-md);
+}
+.autocomplete-item {
+  padding: 6px 10px; cursor: pointer; font-size: 0.88rem;
+  display: flex; align-items: center; gap: 8px;
+}
+.autocomplete-item:hover { background: var(--bg3); }
+
+/* Header user area */
+.header-user-area {
+  display: flex; align-items: center; gap: 8px;
+  margin-left: auto;
+}
+.header-user-info {
+  display: flex; align-items: center; gap: 8px;
+}
+
+/* Modal overlays (login, register, UUID confirm, no-UUID warn, MC link) */
+#chat-login-modal,
+#chat-register-modal,
+#discord-signup-modal,
+#uuid-confirm-modal,
+#no-uuid-modal,
+#mc-link-modal {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.6);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 998;
+}
+
+/* Toast notification */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(12px);
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 18px;
+  font-size: 0.88rem;
+  color: var(--text);
+  z-index: 3000;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
+  white-space: nowrap;
+  max-width: calc(100vw - 32px);
+  box-shadow: var(--shadow-md);
+}
+.toast.toast-show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Game info table */
+.game-info-table { width: auto; font-size: 0.88rem; }
+.game-info-table td { padding: 4px 8px; border-bottom: none; }
+
+/* Markdown toolbar */
+.md-toolbar {
+  display: flex; gap: 2px;
+  background: var(--bg3); border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: var(--radius) var(--radius) 0 0;
+  padding: 4px 6px;
+}
+.md-btn {
+  background: none; border: 1px solid transparent;
+  border-radius: 4px; color: var(--muted);
+  cursor: pointer; padding: 2px 8px; font-size: 0.85rem;
+  line-height: 1.6; transition: background 0.15s, color 0.15s;
+}
+.md-btn:hover { background: var(--border); color: var(--text); }
+.md-bold   { font-weight: 700; }
+.md-italic { font-style: italic; }
+.md-under  { text-decoration: underline; }
+
+/* ── Community: polls ── */
+.poll-card {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg2);
+  margin-bottom: 12px;
+}
+.poll-card:last-child { margin-bottom: 0; }
+.poll-question { font-size: 1rem; font-weight: 600; margin-bottom: 6px; }
+.poll-meta { font-size: 0.78rem; color: var(--muted); margin-bottom: 12px; display: flex; gap: 8px; align-items: center; }
+.poll-badge { background: var(--bg3); color: var(--muted); font-size: 0.72rem; padding: 1px 7px; border-radius: var(--radius-pixel); border: 1px solid var(--border); }
+.poll-options { display: flex; flex-direction: column; gap: 8px; }
+.poll-option { }
+.poll-option-header { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.poll-vote-btn {
+  width: 22px; height: 22px; border-radius: 50%;
+  border: 2px solid var(--border); background: var(--bg3);
+  color: var(--muted); cursor: pointer; font-size: 0.75rem;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; transition: border-color 0.2s, background 0.2s;
+}
+.poll-vote-btn:hover { border-color: var(--accent); color: var(--accent); }
+.poll-vote-btn.voted { background: var(--accent); border-color: var(--accent); color: var(--text-on-accent); }
+.poll-option-label { flex: 1; font-size: 0.9rem; }
+.poll-option-count { font-size: 0.78rem; color: var(--muted); flex-shrink: 0; }
+.poll-bar-wrap { height: 6px; background: var(--bg3); border-radius: var(--radius-pixel); overflow: hidden; margin-left: 30px; }
+.poll-bar { height: 100%; background: var(--accent); border-radius: var(--radius-pixel); transition: width 0.4s var(--ease-out); }
+.poll-voters { font-size: 0.75rem; color: var(--muted); margin-left: 30px; display: block; margin-top: 2px; }
+.poll-login-note { font-size: 0.82rem; color: var(--muted); margin-top: 10px; }
+
+/* Poll option rows (admin + suggestion forms) */
+.poll-option-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.poll-option-row input { flex: 1; }
+.btn-remove-option {
+  background: none; border: none; color: var(--muted); cursor: pointer;
+  font-size: 0.85rem; padding: 0 4px; transition: color 0.2s;
+}
+.btn-remove-option:hover { color: var(--red); }
+
+/* ── Community: updates ── */
+.update-card {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg2);
+  margin-bottom: 12px;
+}
+.update-card:last-child { margin-bottom: 0; }
+.update-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+.update-title { font-weight: 600; font-size: 0.97rem; }
+.update-date { font-size: 0.78rem; color: var(--muted); flex-shrink: 0; }
+.update-description { font-size: 0.88rem; color: var(--text); line-height: 1.6; white-space: pre-line; margin-bottom: 10px; }
+.update-images { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.update-img {
+  width: 120px; height: 90px; object-fit: cover;
+  border-radius: var(--radius); border: 1px solid var(--border);
+  cursor: zoom-in; transition: opacity 0.2s;
+}
+.update-img:hover { opacity: 0.85; }
+/* A lone image (e.g. the auto-generated version banner) gets the full width */
+.update-images-single .update-img { width: 100%; height: auto; max-height: 420px; }
+
+/* ── Server tab: latest version banner ── */
+.version-banner { display: block; margin-bottom: 16px; border-radius: var(--radius); overflow: hidden;
+  border: 1px solid var(--border); line-height: 0; transition: transform 0.15s, box-shadow 0.15s; }
+.version-banner[hidden] { display: none; }
+.version-banner img { width: 100%; height: auto; aspect-ratio: 8 / 3; object-fit: cover; }
+.version-banner:hover { transform: translateY(-1px); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); }
+
+/* ── Settings: Steam Deck ── */
+.deck-lede { font-size: 0.88rem; color: var(--muted); line-height: 1.6; margin: 0 0 12px; }
+.deck-cards { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 10px; margin-bottom: 10px; }
+.deck-card-col { display: grid; gap: 10px; align-content: start; }
+.deck-card {
+  width: 100%; display: block; border-radius: var(--radius);
+  border: 1px solid var(--border); background: var(--bg3); cursor: zoom-in;
+}
+.deck-card-portrait { aspect-ratio: 2 / 3; object-fit: cover; }
+.deck-cards-failed { display: none; }
+.deck-meta { font-size: 0.82rem; color: var(--muted); margin-bottom: 12px; line-height: 1.8; }
+.deck-howto { margin-top: 14px; font-size: 0.86rem; line-height: 1.7; }
+.deck-howto summary { cursor: pointer; color: var(--accent); }
+.deck-howto ol { padding-left: 20px; margin: 8px 0; }
+@media (max-width: 560px) { .deck-cards { grid-template-columns: 1fr; } }
+
+/* Admin update image tag */
+.update-img-tag {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 4px; padding: 2px 6px; font-size: 0.75rem;
+  font-family: var(--font-mono); display: inline-flex; align-items: center; gap: 4px;
+}
+
+/* ── Color picker ── */
+.color-picker-row {
+  display: flex; align-items: flex-end; gap: 14px; margin-top: 8px; flex-wrap: wrap;
+}
+.color-input {
+  width: 40px; height: 32px; padding: 0; border: 1px solid var(--border);
+  border-radius: 4px; background: none; cursor: pointer;
+}
+.color-input::-webkit-color-swatch-wrapper { padding: 2px; }
+.color-input::-webkit-color-swatch { border: none; border-radius: 2px; }
+.color-preview {
+  width: 80px; height: 32px; border-radius: var(--radius);
+  border: 2px solid var(--border); background: var(--bg2);
+  flex-shrink: 0;
+}
+.color-swatch {
+  display: inline-block; width: 18px; height: 18px;
+  border-radius: 4px; border: 2px solid var(--border);
+  vertical-align: middle; flex-shrink: 0;
+}
+
+/* ── Community: admin item card ── */
+.admin-community-item {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+.admin-community-item:last-child { border-bottom: none; }
+
+@media (max-width: 600px) {
+  /* Layout */
+  main { padding: 16px 12px; }
+
+  /* Header */
+  header { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 16px; }
+  .header-user-area { margin-left: 0; width: 100%; justify-content: flex-start; }
+
+  /* Status card */
+  .status-card { flex-direction: column; align-items: flex-start; gap: 12px; padding: 16px; }
+  .status-label { font-size: 20px; }
+  .status-hero { width: 64px; height: 60px; }
+  .status-hero-mark { width: 48px; height: 48px; }
+
+  /* Status action row — wrap tightly */
+  .status-card > div > div[style*="display:flex"] { gap: 8px; }
+  .btn { padding: 7px 12px; font-size: 0.85rem; }
+
+  /* Tabs — already scroll; reduce padding further on small screens */
+  .tab-btn { padding: 9px 12px; font-size: 0.85rem; }
+
+  /* Cards */
+  .card { padding: 14px; }
+  .grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .card .value { font-size: 1.3rem; }
+
+  /* Chat */
+  .chat-layout { flex-direction: column; }
+  .chat-sidebar {
+    width: 100%; border-right: none;
+    border-bottom: 1px solid var(--border);
+    padding-right: 0; padding-bottom: 8px;
+    max-height: 130px; display: flex; flex-wrap: wrap; gap: 0 4px;
+  }
+  .chat-sidebar-section { margin-bottom: 4px; }
+  .chat-ch-btn { display: inline-block; width: auto; }
+  .chat-messages { max-height: 260px; }
+
+  /* Gate/modal boxes */
+  .gate-box { width: calc(100vw - 32px); padding: 24px 18px; }
+
+  /* Tables: allow horizontal scroll instead of overflowing */
+  .card > table, .card > div > table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+  /* Timer display — stack below buttons */
+  #timer-display { width: 100%; }
+}
+
+/* ── Mod checker ─────────────────────────────────────────────────────────────── */
+
+.mod-checker-dropzone { padding: 24px 16px; }
+.mod-checker-drop-icon { font-size: 2rem; line-height: 1; margin-bottom: 4px; }
+
+.mod-check-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 24px; height: 24px; border-radius: 4px;
+  font-size: 0.85rem; font-weight: 700; flex-shrink: 0;
+}
+.mod-check-ok      { background: var(--green-soft); color: var(--green);  border: 1px solid var(--green); }
+.mod-check-warn    { background: var(--amber-soft); color: var(--orange); border: 1px solid var(--orange); }
+.mod-check-missing { background: var(--red-soft);   color: var(--red);    border: 1px solid var(--red); }
+.mod-check-opt     { background: var(--surface-2);  color: var(--muted);  border: 1px solid var(--border); }
+
+.mod-check-summary {
+  font-size: 0.85rem; margin-bottom: 10px;
+  display: flex; gap: 16px; flex-wrap: wrap;
+}
+
+.mod-check-unknowns summary {
+  cursor: pointer; font-size: 0.82rem; color: var(--muted); padding: 4px 0;
+}
+.mod-check-unknowns .mod-entry { opacity: 0.6; }
+
+/* ── Mods tab: install instructions collapsible ──────────────────────────────── */
+
+.mod-install-details {
+  background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius);
+}
+.mod-install-summary {
+  cursor: pointer; list-style: none;
+  padding: 14px 18px; font-size: 0.9rem; font-weight: 600; color: var(--text);
+  display: flex; align-items: center; gap: 8px; user-select: none;
+}
+.mod-install-summary::-webkit-details-marker { display: none; }
+.mod-install-summary::after {
+  content: "▾"; margin-left: auto; font-size: 0.85rem; color: var(--muted);
+  transition: transform 0.2s;
+}
+.mod-install-details[open] .mod-install-summary::after { transform: rotate(-180deg); }
+.mod-install-body { padding: 0 18px 18px; border-top: 1px solid var(--border); }
+.mod-install-os-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;
+}
+.mod-install-os-block { background: var(--bg3); border-radius: var(--radius); padding: 12px 14px; }
+.mod-install-os-label { font-weight: 600; font-size: 0.9rem; margin-bottom: 2px; display: flex; align-items: center; gap: 6px; }
+.mod-install-os-icon { font-size: 1.1rem; }
+.mod-install-path {
+  background: var(--bg2); border: 1px solid var(--border); border-radius: 4px;
+  padding: 5px 8px; font-family: var(--font-mono);
+  font-size: 0.78rem; word-break: break-all; color: var(--text);
+}
+kbd {
+  background: var(--bg3); border: 1px solid var(--border); border-bottom-width: 2px;
+  border-radius: 4px; padding: 1px 5px; font-family: var(--font-mono); font-size: 0.82rem; color: var(--text);
+}
+
+@media (max-width: 600px) {
+  .mod-checker-dropzone { padding: 18px 12px; }
+  .mod-install-summary { padding: 12px 14px; }
+  .mod-install-body { padding: 0 14px 14px; }
+  .mod-install-os-grid { grid-template-columns: 1fr; }
+}
+
+/* ── Per-user notification preferences (Settings → Account) ─────────────── */
+.np-group {
+  font-weight: 500; font-size: 0.78rem; color: var(--muted);
+  font-family: var(--font-mono);
+  text-transform: uppercase; letter-spacing: var(--tracking-label);
+  margin: 12px 0 4px; padding-bottom: 3px; border-bottom: 1px solid var(--border);
+}
+.np-group:first-of-type { margin-top: 4px; }
+.np-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; padding: 4px 0; flex-wrap: wrap;
+}
+.np-label { font-size: 0.85rem; }
+.np-modes {
+  display: inline-flex; border: 1px solid var(--border);
+  border-radius: 6px; overflow: hidden; flex-shrink: 0;
+}
+.np-mode {
+  font-size: 0.74rem; padding: 3px 9px; cursor: pointer;
+  background: var(--bg2); color: var(--muted); white-space: nowrap;
+}
+.np-mode + .np-mode { border-left: 1px solid var(--border); }
+.np-mode.active { background: var(--accent); color: var(--text-on-accent); font-weight: 600; }
+.np-mode input { display: none; }
+
+/* ── Settings tab: prominent collapsible sections ───────────────────────── */
+.settings-section {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius); margin-bottom: 16px; overflow: hidden;
+}
+.settings-section > summary {
+  cursor: pointer; list-style: none; user-select: none;
+  display: flex; align-items: center; gap: 10px;
+  font-size: 1.08rem; font-weight: 700; padding: 14px 18px;
+  background: var(--bg3); border-left: 3px solid var(--accent);
+}
+.settings-section > summary::-webkit-details-marker { display: none; }
+.settings-section > summary::after {
+  content: "▾"; margin-left: auto; color: var(--muted);
+  font-size: 0.9rem; transition: transform 0.2s;
+}
+.settings-section:not([open]) > summary::after { transform: rotate(-90deg); }
+.settings-section-body { padding: 16px 18px; }
+
+/* Collapsible sub-groups inside the Notifications section */
+.np-sub { border: 1px solid var(--border); border-radius: 6px; margin-bottom: 8px; }
+.np-sub > summary {
+  cursor: pointer; list-style: none; user-select: none;
+  display: flex; align-items: center;
+  font-weight: 600; font-size: 0.85rem; padding: 8px 12px;
+  background: var(--bg3); color: var(--text);
+  text-transform: uppercase; letter-spacing: 0.04em;
+}
+.np-sub > summary::-webkit-details-marker { display: none; }
+.np-sub > summary::after {
+  content: "▾"; margin-left: auto; color: var(--muted);
+  font-size: 0.8rem; transition: transform 0.2s;
+}
+.np-sub:not([open]) > summary::after { transform: rotate(-90deg); }
+.np-sub-body { padding: 4px 12px 8px; }
+.np-dm-default { background: var(--bg2); border: 1px dashed var(--accent); border-radius: 6px; padding: 2px 6px; margin-bottom: 8px; }
+.np-dm-default .np-label { font-weight: 600; font-size: 0.82rem; color: var(--accent); }
+
+/* ── Footer easter egg: pixel-Matt strolls across his own strip ── */
+.walking-matt-strip {
+  position: relative;
+  height: 54px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+.walking-matt {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 52px; width: auto;
+  image-rendering: pixelated;
+  pointer-events: none;
+  animation: matt-stroll 14s linear infinite;
+  transform: translateX(-40px);
+}
+@keyframes matt-stroll {
+  0%   { transform: translateX(-40px); }
+  100% { transform: translateX(calc(100vw + 40px)); }
+}
+
+/* Respect users who opt out of motion — keep state colors, drop the loops.
+   !important so the guard beats the higher-specificity state selectors. */
+@media (prefers-reduced-motion: reduce) {
+  .brand-mark.starting,
+  .status-dot.starting,
+  .status-hero-lev,
+  .status-hero-spin,
+  .walking-matt,
+  .spinner { animation: none !important; }
+  .walking-matt-strip { display: none; }
+}
+
+/* Discord bridge */
+.chat-discord-bar { display: flex; gap: 10px; align-items: center; justify-content: space-between;
+  font-size: 0.78rem; color: var(--muted); padding: 4px 2px 8px; }
+.chat-discord-bar a { color: var(--accent); text-decoration: none; white-space: nowrap; }
+.chat-discord-badge { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+  background: #5865f2; color: #fff; border-radius: 3px; padding: 1px 4px; margin-right: 4px; vertical-align: 1px; }

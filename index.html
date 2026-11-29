@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Minecraft Server Status</title>
+  <link rel="icon" type="image/png" id="favicon" href="favicon_off.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<!-- Login modal -->
+<div id="chat-login-modal" style="display:none">
+  <div class="gate-box">
+    <h2 style="margin-bottom:16px">Account Login</h2>
+    <div id="login-alert"></div>
+    <div class="field">
+      <label>Minecraft username</label>
+      <div style="position:relative">
+        <div id="login-username-trigger" class="username-select-trigger" tabindex="0">
+          <span id="login-username-label" style="color:var(--muted)">Select one</span>
+          <span class="username-select-arrow">▾</span>
+        </div>
+        <div id="username-dropdown" class="autocomplete-dropdown"></div>
+      </div>
+      <input type="hidden" id="login-username" value="">
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input type="password" id="login-password" placeholder="••••" autocomplete="current-password">
+    </div>
+    <p style="font-size:0.8rem;color:var(--muted);margin-bottom:12px">
+      New? Register with the same username as your Minecraft account.
+    </p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-primary" id="login-submit-btn">Log in</button>
+      <button class="btn btn-secondary" id="register-open-btn">Create account</button>
+      <button class="btn btn-secondary" id="login-cancel-btn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Discord sign-up modal: opened by a /register link (?discord_signup=…) -->
+<div id="discord-signup-modal" style="display:none">
+  <div class="gate-box" style="text-align:center">
+    <h2 id="ds-title" style="margin-bottom:12px">Create your account</h2>
+    <div id="ds-alert" style="text-align:left"></div>
+    <div id="ds-body">
+      <img id="ds-head" alt="" width="96" height="96" style="image-rendering:pixelated;border-radius:8px;margin:4px auto 8px;display:block">
+      <div id="ds-name" style="font-size:1.2rem;font-weight:700"></div>
+      <div id="ds-sub" style="font-size:0.82rem;color:var(--muted);margin:4px 0 16px"></div>
+      <div class="field" style="text-align:left">
+        <label for="ds-password">Password</label>
+        <input type="password" id="ds-password" placeholder="At least 8 characters" autocomplete="new-password">
+      </div>
+      <div class="field" id="ds-confirm-field" style="text-align:left">
+        <label for="ds-confirm">Confirm password</label>
+        <input type="password" id="ds-confirm" autocomplete="new-password">
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:12px">
+        <button class="btn btn-primary" id="ds-submit">Create account</button>
+        <button class="btn btn-secondary" id="ds-cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Register modal -->
+<div id="chat-register-modal" style="display:none">
+  <div class="gate-box">
+    <h2 style="margin-bottom:16px">Create Account</h2>
+    <div id="reg-alert"></div>
+    <div class="field">
+      <label>Username <span style="color:var(--muted);font-size:0.75rem">(use your Minecraft name to link your account)</span></label>
+      <input type="text" id="reg-username" placeholder="YourName" maxlength="32" autocomplete="off">
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input type="password" id="reg-password" placeholder="••••" autocomplete="new-password">
+    </div>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+      <button class="btn btn-primary" id="reg-submit-btn">Register</button>
+      <button class="btn btn-secondary" id="reg-back-btn">← Back to log in</button>
+    </div>
+  </div>
+</div>
+
+<!-- UUID confirm modal -->
+<div id="uuid-confirm-modal" style="display:none">
+  <div class="gate-box" style="text-align:center">
+    <img id="uuid-confirm-head" width="64" height="64" style="border-radius:6px;margin-bottom:14px;display:block;margin-left:auto;margin-right:auto">
+    <h2 style="margin-bottom:6px"><span id="uuid-confirm-name"></span></h2>
+    <p style="color:var(--muted);font-size:0.88rem;margin-bottom:20px">Is this your Minecraft account?</p>
+    <div style="display:flex;gap:10px;justify-content:center">
+      <button class="btn btn-primary" id="uuid-confirm-yes">Yes, that's me</button>
+      <button class="btn btn-secondary" id="uuid-confirm-no">No, go back</button>
+    </div>
+  </div>
+</div>
+
+<!-- No UUID warning modal -->
+<div id="no-uuid-modal" style="display:none">
+  <div class="gate-box">
+    <h2 style="margin-bottom:12px">⚠ No Minecraft Account Found</h2>
+    <p style="font-size:0.88rem;line-height:1.6;margin-bottom:8px">
+      <strong><span id="no-uuid-name"></span></strong> isn't linked to a Java Minecraft account.
+    </p>
+    <p style="font-size:0.88rem;line-height:1.6;margin-bottom:16px">
+      Without a verified account you can chat, but you won't be able to start/stop the server, vote, or send DMs. You can link an account later in Settings.
+    </p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn btn-secondary" id="no-uuid-continue">Continue anyway</button>
+      <button class="btn btn-primary" id="no-uuid-back">← Go back</button>
+    </div>
+  </div>
+</div>
+
+<!-- MC link modal -->
+<div id="mc-link-modal" style="display:none">
+  <div class="gate-box">
+    <h2 style="margin-bottom:16px">Link Minecraft Account</h2>
+    <div id="mc-link-alert"></div>
+    <div class="field">
+      <label>Minecraft username</label>
+      <input type="text" id="mc-link-username" placeholder="YourMinecraftName" maxlength="16" autocomplete="off">
+    </div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn btn-primary" id="mc-link-submit-btn">Verify &amp; Link</button>
+      <button class="btn btn-secondary" id="mc-link-cancel-btn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div>
+    <h1><img src="brand-mark.svg" id="header-brand-mark" class="brand-mark off" width="34" height="34" alt=""> Minecraft Server</h1>
+    <div class="subtitle">
+      approved-precipitation.gl.joinmc.link · port 25565
+      <button class="btn-copy" onclick="copyAddress()" title="Copy server address">⧉</button>
+    </div>
+  </div>
+  <div class="header-user-area">
+    <button id="header-login-btn" class="btn btn-secondary" style="font-size:0.82rem;padding:5px 12px">Log in</button>
+    <div id="header-user-info" class="header-user-info" style="display:none">
+      <img id="header-avatar" class="chat-avatar" width="28" height="28" style="border-radius:4px">
+      <span id="header-username" style="font-size:0.88rem;font-weight:600"></span>
+      <button id="header-logout-btn" class="btn-copy" title="Log out" style="font-size:0.85rem">✕</button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- Status card — always visible. The Block IS the status indicator:
+       dim & still when off, levitating + spinning while starting, mint + glow when on -->
+  <div class="status-card">
+    <div class="status-hero" aria-hidden="true">
+      <div class="status-hero-lev"><div class="status-hero-spin">
+        <svg class="status-hero-mark" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M12 2.4 L20.6 7.2 L20.6 16.8 L12 21.6 L3.4 16.8 L3.4 7.2 Z"></path>
+          <path d="M3.4 7.2 L12 12 L20.6 7.2"></path>
+          <path d="M12 12 L12 21.6"></path>
+        </svg>
+      </div></div>
+    </div>
+    <div style="flex:1">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div id="status-dot" class="status-dot unknown"></div>
+        <div id="status-label" class="status-label">Checking…</div>
+        <span id="conn-mode" style="font-size:0.68rem;font-weight:400;vertical-align:middle"></span>
+      </div>
+      <div id="status-meta" class="status-meta"></div>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap">
+        <button class="btn btn-primary" id="btn-public-start" style="font-size:0.88rem;padding:6px 14px">▶ Turn On Server</button>
+        <button class="btn btn-danger" id="btn-public-stop" style="display:none;font-size:0.88rem;padding:6px 14px">■ Turn Off Server</button>
+        <span id="lock-msg" style="display:none;font-size:0.82rem;color:var(--muted)">🔒 Server start is locked by an admin</span>
+        <div id="timer-display" style="display:none">
+          <span id="timer-label" style="font-size:0.88rem;color:var(--muted)"></span>
+          <button class="btn btn-secondary" id="btn-extend" style="font-size:0.78rem;padding:4px 10px;margin-left:8px">+1h</button>
+        </div>
+        <span id="start-msg" style="font-size:0.82rem;color:var(--muted)"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs" style="margin-bottom:0">
+    <button class="tab-btn active" data-tab="server">Server</button>
+    <button class="tab-btn" data-tab="mods">Mods</button>
+    <button class="tab-btn" data-tab="chat">Chat</button>
+    <button class="tab-btn" data-tab="announcements">Announcements</button>
+    <button class="tab-btn" data-tab="community">Community</button>
+    <button class="tab-btn" data-tab="settings">Settings</button>
+    <button class="tab-btn" data-tab="instructions">Instructions</button>
+  </div>
+
+  <!-- Server tab -->
+  <div class="tab-panel active" id="tab-server" style="padding-top:20px">
+    <a id="version-banner" class="version-banner" href="javascript:void(0)" hidden
+       onclick="document.querySelector('[data-tab=community]').click()" title="See the update post">
+      <img id="version-banner-img" alt="">
+    </a>
+    <div class="grid">
+      <div class="card">
+        <h3>Uptime</h3>
+        <div id="val-uptime" class="value">—</div>
+      </div>
+      <div class="card">
+        <h3>Players</h3>
+        <div id="val-players" class="value">—</div>
+        <div id="player-list" class="player-list"></div>
+      </div>
+      <div class="card">
+        <h3>Version</h3>
+        <div id="val-version" class="value small">—</div>
+      </div>
+      <div class="card">
+        <h3>Playit Tunnel</h3>
+        <div id="val-playit" class="value small">—</div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <h3>Player activity</h3>
+      <div id="stats-list" style="margin-top:10px;font-size:0.88rem">
+        <span style="color:var(--muted)">Loading…</span>
+      </div>
+    </div>
+    <div style="margin-bottom:8px">
+      <button id="log-toggle-btn" class="log-toggle">▸ View log</button>
+    </div>
+    <div id="log-older-wrap" style="display:none;margin-bottom:4px">
+      <button id="btn-log-older" class="btn btn-secondary" style="font-size:0.8rem;width:100%">↑ Load older entries</button>
+    </div>
+    <div id="log-panel" class="log-panel"></div>
+  </div>
+
+  <!-- Mods tab -->
+  <div class="tab-panel" id="tab-mods" style="padding-top:20px">
+
+    <div id="mods-updated-banner" class="alert alert-info" style="display:none;margin-bottom:16px">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <span style="font-size:0.9rem">🔄 Client mods changed since your last visit — re-download below to stay in sync.</span>
+        <button class="btn btn-secondary" style="font-size:0.78rem;padding:4px 10px" onclick="ackModUpdates()">Got it</button>
+      </div>
+    </div>
+
+    <!-- Download everything -->
+    <div style="text-align:center;margin-bottom:20px">
+      <a href="javascript:void(0)" onclick="window.location.href=API_BASE+'/api/mods/all.zip'" class="btn btn-primary" style="font-size:0.92rem;padding:9px 20px">⬇ Download everything (.zip)</a>
+      <div style="font-size:0.8rem;color:var(--muted);margin-top:6px">Required + Recommended bundled together</div>
+    </div>
+
+    <!-- Install instructions collapsible -->
+    <details class="mod-install-details" style="margin-bottom:16px">
+      <summary class="mod-install-summary">📖 How to install these mods</summary>
+      <div class="mod-install-body">
+        <p style="font-size:0.85rem;color:var(--muted);margin-bottom:14px">
+          Download a .zip above, then place the <code>.jar</code> files inside your Minecraft <code>mods</code> folder:
+        </p>
+        <div class="mod-install-os-grid">
+          <div class="mod-install-os-block">
+            <div class="mod-install-os-label"><span class="mod-install-os-icon">🪟</span> Windows</div>
+            <p style="font-size:0.82rem;color:var(--muted);margin:4px 0 6px">Press <kbd>Win+R</kbd>, paste and hit Enter:</p>
+            <div class="mod-install-path">%appdata%\.minecraft\mods</div>
+            <p style="font-size:0.78rem;color:var(--muted);margin-top:6px">Create the <code>mods</code> folder if it doesn't exist.</p>
+          </div>
+          <div class="mod-install-os-block">
+            <div class="mod-install-os-label"><span class="mod-install-os-icon">🍎</span> macOS</div>
+            <p style="font-size:0.82rem;color:var(--muted);margin:4px 0 6px">Open Finder, press <kbd>Cmd+Shift+G</kbd>, paste:</p>
+            <div class="mod-install-path">~/Library/Application Support/minecraft/mods</div>
+            <p style="font-size:0.78rem;color:var(--muted);margin-top:6px">Create the <code>mods</code> folder if it doesn't exist.</p>
+          </div>
+          <div class="mod-install-os-block">
+            <div class="mod-install-os-label"><span class="mod-install-os-icon">🐧</span> Linux</div>
+            <p style="font-size:0.82rem;color:var(--muted);margin:4px 0 6px">Your mods folder is at:</p>
+            <div class="mod-install-path">~/.minecraft/mods</div>
+            <p style="font-size:0.78rem;color:var(--muted);margin-top:6px">Create if needed: <code>mkdir -p ~/.minecraft/mods</code></p>
+          </div>
+        </div>
+        <p style="font-size:0.82rem;color:var(--muted);margin-top:14px">
+          Don't have Fabric Loader yet? Install it for Minecraft <strong class="mc-version">26.1.2</strong> first —
+          full setup guide (Java, Fabric Loader) →
+          <a href="javascript:void(0)" onclick="document.querySelector('[data-tab=instructions]').click()" style="color:var(--accent)">Instructions tab</a>
+        </p>
+      </div>
+    </details>
+
+    <!-- Required mods -->
+    <div class="card" style="margin-bottom:16px;border-left:3px solid var(--red)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;flex-wrap:wrap;gap:8px">
+        <div>
+          <h3 style="margin:0">Required Mods</h3>
+          <p style="font-size:0.8rem;color:var(--muted);margin:4px 0 0">Must be installed to join the server</p>
+        </div>
+        <a href="javascript:void(0)" onclick="window.location.href=API_BASE+'/api/mods/required.zip'" class="btn btn-primary" style="font-size:0.82rem;padding:5px 12px">⬇ Download all required (.zip)</a>
+      </div>
+      <div id="required-mods-list" style="margin-top:12px"><span style="color:var(--muted)">Loading…</span></div>
+    </div>
+
+    <!-- Recommended mods -->
+    <div class="card" style="border-left:3px solid var(--accent)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;flex-wrap:wrap;gap:8px">
+        <div>
+          <h3 style="margin:0">Recommended Client Mods</h3>
+          <p style="font-size:0.8rem;color:var(--muted);margin:4px 0 0">Optional — improves the experience, not required to join</p>
+        </div>
+        <a href="javascript:void(0)" onclick="window.location.href=API_BASE+'/api/mods/recommended.zip'" class="btn btn-secondary" style="font-size:0.82rem;padding:5px 12px">⬇ Download all recommended (.zip)</a>
+      </div>
+      <div id="recommended-mods-list" style="margin-top:12px"><span style="color:var(--muted)">Loading…</span></div>
+    </div>
+
+    <!-- Mod checker -->
+    <div class="card mod-checker-card" style="margin-top:16px">
+      <h3 style="margin:0 0 4px">Check My Mods</h3>
+      <p style="font-size:0.8rem;color:var(--muted);margin:0 0 14px">Select your <code>mods</code> folder (or individual .jar files) to verify you have the right versions installed.</p>
+      <div id="mod-checker-dropzone" class="dropzone mod-checker-dropzone">
+        <div class="mod-checker-drop-icon">📂</div>
+        <div style="font-size:0.9rem;margin:6px 0 4px">Drag &amp; drop your <code>mods</code> folder here</div>
+        <div style="font-size:0.78rem;color:var(--muted);margin-bottom:12px">or click to select files / folder</div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+          <label class="btn btn-primary" style="cursor:pointer;font-size:0.82rem;padding:5px 12px">
+            📁 Select folder
+            <input type="file" id="mod-checker-folder-input" accept=".jar" multiple webkitdirectory style="display:none">
+          </label>
+          <label class="btn btn-secondary" style="cursor:pointer;font-size:0.82rem;padding:5px 12px">
+            🗂 Select .jar files
+            <input type="file" id="mod-checker-files-input" accept=".jar" multiple style="display:none">
+          </label>
+        </div>
+      </div>
+      <div id="mod-checker-options" style="display:none;margin-top:12px;align-items:center;gap:12px;flex-wrap:wrap">
+        <label style="display:flex;align-items:center;gap:6px;font-size:0.85rem;cursor:pointer">
+          <input type="checkbox" id="mod-checker-include-rec" style="width:auto" checked>
+          Also check recommended mods
+        </label>
+        <button class="btn btn-secondary" id="mod-checker-recheck-btn" style="font-size:0.78rem;padding:4px 10px">Re-check</button>
+        <button class="btn btn-secondary" id="mod-checker-clear-btn" style="font-size:0.78rem;padding:4px 10px">Clear</button>
+      </div>
+      <div id="mod-checker-status" style="display:none;margin-top:10px"></div>
+      <div id="mod-checker-results" style="margin-top:12px"></div>
+    </div>
+
+  </div>
+
+  <!-- Community tab -->
+  <div class="tab-panel" id="tab-community" style="padding-top:20px">
+
+    <!-- Notifications -->
+    <div class="card" style="margin-bottom:16px;display:none" id="notify-card">
+      <h3>🔔 Server Notifications</h3>
+      <p style="color:var(--muted);font-size:0.85rem;margin:6px 0 10px">
+        Get a push notification when the server starts or stops. Free, no account needed.
+      </p>
+      <ol style="font-size:0.85rem;line-height:1.7;margin:0 0 10px;padding-left:20px">
+        <li>Install the <strong>ntfy</strong> app (<a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener" style="color:var(--accent)">Android</a> · <a href="https://apps.apple.com/us/app/ntfy/id1625396347" target="_blank" rel="noopener" style="color:var(--accent)">iOS</a>) — or just use the browser link below</li>
+        <li>Subscribe to the topic: <code id="notify-topic-name" style="user-select:all"></code></li>
+      </ol>
+      <a id="notify-topic-link" href="#" target="_blank" rel="noopener" class="btn btn-secondary" style="font-size:0.82rem">Open in browser ↗</a>
+    </div>
+
+    <!-- Polls -->
+    <div class="card" style="margin-bottom:16px">
+      <h3>Polls</h3>
+      <div id="community-polls" style="margin-top:12px"><span style="color:var(--muted)">Loading…</span></div>
+    </div>
+
+    <!-- Updates -->
+    <div class="card" style="margin-bottom:16px">
+      <h3>Updates</h3>
+      <div id="community-updates" style="margin-top:12px"><span style="color:var(--muted)">Loading…</span></div>
+    </div>
+
+    <!-- Suggestions -->
+    <div class="card">
+      <h3>Suggestions</h3>
+      <p style="color:var(--muted);font-size:0.82rem;margin:8px 0 14px">
+        Have an idea for a poll or want to suggest something to the admin? Submit it here.
+        <span id="suggest-login-note"> <a href="javascript:void(0)" onclick="openLoginModal()" style="color:var(--accent)">Log in</a> to submit.</span>
+      </p>
+      <div id="suggest-forms">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
+          <button class="btn btn-secondary" id="btn-suggest-poll" style="font-size:0.85rem">💡 Suggest a Poll</button>
+          <button class="btn btn-secondary" id="btn-suggest-update" style="font-size:0.85rem">📢 Suggest an Update</button>
+        </div>
+        <!-- Poll suggestion form -->
+        <div id="suggest-poll-form" style="display:none">
+          <div id="suggest-poll-alert"></div>
+          <div class="field">
+            <label>Poll question</label>
+            <input type="text" id="suggest-poll-question" placeholder="What should we add to the server?" maxlength="300">
+          </div>
+          <div class="field">
+            <label>Options <span style="color:var(--muted);font-size:0.75rem">(2–10)</span></label>
+            <div id="suggest-poll-options">
+              <div class="poll-option-row"><input type="text" placeholder="Option 1" maxlength="100"><button class="btn-remove-option" title="Remove">✕</button></div>
+              <div class="poll-option-row"><input type="text" placeholder="Option 2" maxlength="100"><button class="btn-remove-option" title="Remove">✕</button></div>
+            </div>
+            <button class="btn btn-secondary" id="btn-suggest-add-option" style="font-size:0.78rem;padding:4px 10px;margin-top:6px">+ Add option</button>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:4px">
+            <button class="btn btn-primary" id="btn-suggest-poll-submit" style="font-size:0.85rem">Submit suggestion</button>
+            <button class="btn btn-secondary" onclick="document.getElementById('suggest-poll-form').style.display='none'" style="font-size:0.85rem">Cancel</button>
+          </div>
+        </div>
+        <!-- Update suggestion form -->
+        <div id="suggest-update-form" style="display:none">
+          <div id="suggest-update-alert"></div>
+          <div class="field">
+            <label>Title</label>
+            <input type="text" id="suggest-update-title" placeholder="Short title for the suggestion" maxlength="200">
+          </div>
+          <div class="field">
+            <label>Description</label>
+            <textarea id="suggest-update-description" placeholder="Describe the update idea…" rows="4" maxlength="5000" style="font-family:inherit"></textarea>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:4px">
+            <button class="btn btn-primary" id="btn-suggest-update-submit" style="font-size:0.85rem">Submit suggestion</button>
+            <button class="btn btn-secondary" onclick="document.getElementById('suggest-update-form').style.display='none'" style="font-size:0.85rem">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Chat tab -->
+  <div class="tab-panel" id="tab-chat" style="padding-top:20px">
+    <div class="card">
+      <div id="chat-root"></div>
+    </div>
+  </div>
+
+  <!-- Announcements tab — read-only automated log, no composer -->
+  <div class="tab-panel" id="tab-announcements" style="padding-top:20px">
+    <div class="card">
+      <h3 style="margin-bottom:2px">Announcements</h3>
+      <p style="font-size:0.8rem;color:var(--muted);margin:0 0 12px">Automated log — poll results, mod changes, version switches, backup restores. Nobody can post here.</p>
+      <div id="announcements-root"></div>
+    </div>
+  </div>
+
+  <!-- Settings tab -->
+  <div class="tab-panel" id="tab-settings" style="padding-top:20px">
+
+    <!-- Notifications -->
+    <details class="settings-section" id="sec-notifications" open>
+      <summary>🔔 Notifications</summary>
+      <div class="settings-section-body">
+        <div id="notify-logged-out" style="font-size:0.88rem;color:var(--muted)">
+          <a href="javascript:void(0)" onclick="openLoginModal()" style="color:var(--accent)">Log in</a>
+          to set up personal push notifications.
+        </div>
+        <div id="acct-notify-box" style="display:none;font-size:0.85rem">
+          <span style="color:var(--muted)">Loading…</span>
+        </div>
+      </div>
+    </details>
+
+    <!-- Profile -->
+    <details class="settings-section" id="sec-profile" open>
+      <summary>👤 Profile</summary>
+      <div class="settings-section-body">
+        <div id="settings-logged-out" style="font-size:0.88rem;color:var(--muted)">
+          <a href="javascript:void(0)" onclick="openLoginModal()" style="color:var(--accent)">Log in</a>
+          to manage your account settings.
+        </div>
+        <div id="settings-logged-in" style="display:none">
+          <div id="acct-alert"></div>
+
+          <!-- Temp account expiry notice (shown only for temp/unverified accounts) -->
+          <div id="acct-temp-notice" style="display:none;margin-bottom:16px"></div>
+
+          <div id="acct-field-display-name" class="field">
+            <label>Display name <span style="color:var(--muted);font-size:0.75rem">(shown in chat; leave blank to use MC username)</span></label>
+            <input type="text" id="acct-display-name" maxlength="32">
+          </div>
+          <div class="field" id="mc-link-field">
+            <label>Minecraft Account</label>
+            <div id="mc-link-display" style="margin-top:4px"></div>
+          </div>
+          <div id="acct-field-avatar" class="field">
+            <label>Profile picture <span style="color:var(--muted);font-size:0.75rem">(PNG or JPG, max 2 MB)</span></label>
+            <div style="display:flex;align-items:center;gap:10px;margin-top:4px">
+              <img id="acct-avatar-preview" width="40" height="40" style="border-radius:4px;background:var(--bg3)">
+              <input type="file" id="acct-avatar-input" accept="image/png,image/jpeg" onchange="previewAndUploadAvatar()">
+            </div>
+          </div>
+          <div id="acct-field-new-password" class="field">
+            <label>New password <span style="color:var(--muted);font-size:0.75rem">(leave blank to keep current)</span></label>
+            <input type="password" id="acct-new-password" autocomplete="new-password">
+          </div>
+          <div id="acct-field-confirm-password" class="field">
+            <label>Confirm password</label>
+            <input type="password" id="acct-confirm-password" autocomplete="new-password">
+          </div>
+          <button id="acct-save-btn" class="btn btn-primary" onclick="saveAccountSettings()">Save changes</button>
+        </div>
+      </div>
+    </details>
+
+    <!-- Discord account link (Phase 3) -->
+    <details class="settings-section" id="sec-discord" open style="display:none">
+      <summary>💬 Discord</summary>
+      <div class="settings-section-body" id="discord-link-root" style="font-size:0.88rem"></div>
+    </details>
+
+    <!-- Steam Deck -->
+    <details class="settings-section" id="sec-steamdeck" open>
+      <summary>🎮 Steam Deck</summary>
+      <div class="settings-section-body">
+        <div id="deck-logged-out" style="font-size:0.88rem;color:var(--muted)">
+          <a href="javascript:void(0)" onclick="openLoginModal()" style="color:var(--accent)">Log in</a>
+          to get your personal Steam Deck pack: a one-step installer, your own Steam library art, and Prism setup.
+        </div>
+        <div id="deck-body" style="display:none"></div>
+      </div>
+    </details>
+
+    <!-- Server information -->
+    <details class="settings-section" id="sec-server-info" open>
+      <summary>🖥 Server Information</summary>
+      <div class="settings-section-body">
+        <p style="color:var(--muted);font-size:0.88rem;margin:0 0 4px">Address</p>
+        <div style="display:flex;align-items:center;gap:8px">
+          <code style="background:var(--bg3);padding:6px 10px;border-radius:4px;font-size:0.9rem">approved-precipitation.gl.joinmc.link</code>
+          <button class="btn-copy" onclick="copyAddress()" title="Copy">⧉</button>
+        </div>
+        <p style="color:var(--muted);font-size:0.88rem;margin:10px 0 4px">Port</p>
+        <code style="background:var(--bg3);padding:6px 10px;border-radius:4px;font-size:0.9rem">25565</code>
+
+        <div id="server-meta" style="margin-top:14px;font-size:0.88rem;color:var(--muted)"></div>
+
+        <h4 style="margin:16px 0 4px;font-size:0.95rem">Game Settings</h4>
+        <p style="color:var(--muted);font-size:0.8rem;margin:0 0 10px">Live values from server.properties</p>
+        <table class="game-info-table"><tbody id="game-info-table"><tr><td colspan="2" style="color:var(--muted)">Loading…</td></tr></tbody></table>
+      </div>
+    </details>
+  </div>
+
+  <!-- Instructions tab -->
+  <div class="tab-panel" id="tab-instructions" style="padding-top:20px">
+
+    <!-- Quick summary -->
+    <div class="card" style="margin-bottom:16px;border-left:3px solid var(--accent)">
+      <h3 style="margin-bottom:8px">How to Join</h3>
+      <p style="color:var(--muted);font-size:0.88rem;line-height:1.6">
+        This is a Fabric <span class="mc-version">26.1.2</span> server. You need Java <span class="java-version">25</span>, Fabric Loader, and the required mods before you can connect.
+        Follow the steps below in order — it takes about 10 minutes the first time.
+      </p>
+      <div style="margin-top:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <span style="font-size:0.85rem;color:var(--muted)">Server address:</span>
+        <code style="background:var(--bg3);padding:5px 10px;border-radius:4px;font-size:0.9rem">approved-precipitation.gl.joinmc.link</code>
+        <button class="btn-copy" onclick="copyAddress()" title="Copy address">⧉</button>
+      </div>
+    </div>
+
+    <!-- Steam Deck shortcut -->
+    <div class="card" style="margin-bottom:16px;border-left:3px solid var(--accent)">
+      <h3 style="margin-bottom:6px">🎮 On a Steam Deck?</h3>
+      <p style="color:var(--muted);font-size:0.88rem;line-height:1.6;margin:0">
+        Skip the steps below. Log in, open <strong>Settings → Steam Deck</strong> and download your personal pack.
+        One <code>bash install.sh</code> sets up Prism Launcher, the right version and mods, and a Steam library
+        entry with art made from your skin that starts the server and joins you in.
+      </p>
+    </div>
+
+    <!-- Step 1 -->
+    <div class="card" style="margin-bottom:16px">
+      <h3 style="margin-bottom:4px">Step 1 — Install Java <span class="java-version">25</span></h3>
+      <p style="color:var(--muted);font-size:0.82rem;margin-bottom:12px">Fabric requires Java <span class="java-version">25</span> on your system, separate from what the Minecraft launcher bundles.</p>
+      <ol style="margin:0;padding-left:20px;line-height:1.9;font-size:0.88rem">
+        <li>Go to <a href="https://adoptium.net/temurin/releases" target="_blank" rel="noopener" style="color:var(--accent)">adoptium.net/temurin/releases</a></li>
+        <li>Select <strong>JDK <span class="java-version">25</span></strong> at the top</li>
+        <li>Download the <strong>.msi</strong> (Windows) or <strong>.pkg</strong> (macOS) installer</li>
+        <li>Run the installer — when asked about optional features, check <strong>"Set JAVA_HOME variable"</strong> and <strong>"Add to PATH"</strong></li>
+        <li>Verify it worked: open a terminal (<code>Win+R</code> → <code>cmd</code> on Windows, or Terminal on Mac) and run:
+          <div style="background:var(--bg3);padding:6px 10px;border-radius:4px;font-family:var(--font-mono);font-size:0.85rem;margin-top:4px">java -version</div>
+          You should see <code>openjdk version "<span class="java-version">25</span>.x.x"</code>. If not, restart your computer and try again.
+        </li>
+      </ol>
+    </div>
+
+    <!-- Step 2 -->
+    <div class="card" style="margin-bottom:16px">
+      <h3 style="margin-bottom:4px">Step 2 — Install Fabric Loader</h3>
+      <p style="color:var(--muted);font-size:0.82rem;margin-bottom:12px">Fabric is the mod loader that makes all the mods work. Install it into your Minecraft launcher.</p>
+      <ol style="margin:0;padding-left:20px;line-height:1.9;font-size:0.88rem">
+        <li><strong>First:</strong> open the Minecraft Launcher, select version <strong class="mc-version">26.1.2</strong>, and click Play. Wait for the main menu to appear, then quit. This creates the files Fabric needs.</li>
+        <li>Download the Fabric installer (the <code>.jar</code> works on all platforms):
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 2px">
+            <a id="fabric-installer-btn" href="https://fabricmc.net/use/installer/" target="_blank" rel="noopener" class="btn btn-primary" style="font-size:0.85rem;padding:6px 14px">⬇ Download Fabric installer (.jar)</a>
+            <span style="font-size:0.78rem;color:var(--muted)">or grab it from <a href="https://fabricmc.net/use/installer/" target="_blank" rel="noopener" style="color:var(--accent)">fabricmc.net/use/installer</a></span>
+          </div>
+        </li>
+        <li>Double-click the downloaded jar to run it. If it doesn't open, right-click → Open With → Java, or run <code>java -jar <span class="fabric-jar-name">fabric-installer.jar</span></code> in a terminal</li>
+        <li>In the installer window:
+          <ul style="margin-top:4px;padding-left:16px;line-height:1.7">
+            <li><strong>Minecraft Version:</strong> select <code class="mc-version">26.1.2</code></li>
+            <li><strong>Loader Version:</strong> select <code class="loader-version">0.19.3</code> (what the server runs — if it's not listed, the latest is fine; loader versions are cross-compatible)</li>
+            <li>Make sure <strong>"Create profile"</strong> is checked</li>
+          </ul>
+        </li>
+        <li>Click <strong>Install</strong> → you should see "Successfully installed"</li>
+      </ol>
+      <div style="margin:12px 0 0;padding:10px 14px;background:var(--mint-soft);border-left:3px solid var(--accent);border-radius:var(--radius-sm);font-size:0.85rem">
+        ⚠ The step people miss: <strong>Minecraft Version</strong> in the installer must be
+        <code class="mc-version" style="background:var(--bg2);padding:1px 6px;border-radius:var(--radius-pixel)">26.1.2</code>
+        — exactly what this server runs. A different version can't connect.
+      </div>
+      <details style="margin-top:10px">
+        <summary style="cursor:pointer;font-size:0.85rem;font-weight:600;padding:4px 0">Prefer the terminal? Install it with one command (automatic)</summary>
+        <p style="color:var(--muted);font-size:0.8rem;margin:6px 0">From the folder you downloaded the installer into — this installs Fabric for the right version and creates the launcher profile, no clicking:</p>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <code id="fabric-cli-cmd" style="background:var(--bg-sunken);border:1px solid var(--border);padding:6px 10px;border-radius:var(--radius-sm);font-size:0.8rem;user-select:all;word-break:break-all">java -jar <span class="fabric-jar-name">fabric-installer.jar</span> client -mcversion <span class="mc-version">26.1.2</span></code>
+          <button class="btn-copy" onclick="copyFabricCmd()" title="Copy command">⧉</button>
+        </div>
+      </details>
+      <p style="color:var(--orange);font-size:0.82rem;margin:10px 0 0">Don't launch the Fabric profile yet — add the mods first.</p>
+    </div>
+
+    <!-- Step 3 -->
+    <div class="card" style="margin-bottom:16px">
+      <h3 style="margin-bottom:4px">Step 3 — Find your mods folder</h3>
+      <p style="color:var(--muted);font-size:0.82rem;margin-bottom:12px">This is where all mod <code>.jar</code> files go. Navigate to it and leave it open.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;font-size:0.85rem">
+        <div style="background:var(--bg3);padding:10px 12px;border-radius:var(--radius)">
+          <div style="font-weight:600;margin-bottom:6px">Windows</div>
+          Press <code>Win+R</code>, paste:
+          <div style="background:var(--bg2);padding:5px 8px;border-radius:4px;font-family:monospace;font-size:0.82rem;margin-top:4px;word-break:break-all">%appdata%\.minecraft\mods</div>
+          Create the <code>mods</code> folder if it doesn't exist.
+        </div>
+        <div style="background:var(--bg3);padding:10px 12px;border-radius:var(--radius)">
+          <div style="font-weight:600;margin-bottom:6px">macOS</div>
+          Open Finder, press <code>Cmd+Shift+G</code>, paste:
+          <div style="background:var(--bg2);padding:5px 8px;border-radius:4px;font-family:monospace;font-size:0.82rem;margin-top:4px;word-break:break-all">~/Library/Application Support/minecraft/mods</div>
+          Create the <code>mods</code> folder if it doesn't exist.
+        </div>
+        <div style="background:var(--bg3);padding:10px 12px;border-radius:var(--radius)">
+          <div style="font-weight:600;margin-bottom:6px">Linux</div>
+          Your mods folder is at:
+          <div style="background:var(--bg2);padding:5px 8px;border-radius:4px;font-family:monospace;font-size:0.82rem;margin-top:4px">~/.minecraft/mods</div>
+          Create it if needed: <code>mkdir -p ~/.minecraft/mods</code>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 4 -->
+    <div class="card" style="margin-bottom:16px">
+      <h3 style="margin-bottom:4px">Step 4 — Download the mods</h3>
+      <p style="color:var(--muted);font-size:0.82rem;margin-bottom:14px">
+        Get the mods from the <a href="javascript:void(0)" onclick="document.querySelector('[data-tab=mods]').click()" style="color:var(--accent)">Mods tab</a> on this dashboard, or use the direct download buttons below.
+      </p>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+        <a id="dl-all-btn" href="javascript:void(0)" class="btn btn-primary" style="font-size:0.85rem;padding:7px 14px">⬇ Download Everything (.zip)</a>
+        <a id="dl-required-btn" href="javascript:void(0)" class="btn btn-secondary" style="font-size:0.85rem;padding:7px 14px">⬇ Required only (.zip)</a>
+        <a id="dl-recommended-btn" href="javascript:void(0)" class="btn btn-secondary" style="font-size:0.85rem;padding:7px 14px">⬇ Recommended only (.zip)</a>
+      </div>
+
+      <div style="font-size:0.85rem;line-height:1.7">
+        <div style="margin-bottom:10px">
+          <span style="display:inline-block;background:var(--red);color:var(--text-on-accent);font-size:0.72rem;font-weight:700;padding:1px 7px;border-radius:var(--radius-pixel);vertical-align:middle;margin-right:6px">REQUIRED</span>
+          <strong>Must be installed or you can't connect.</strong> Includes Fabric API, FerriteCore, Krypton, and Lithium.
+        </div>
+        <div>
+          <span style="display:inline-block;background:var(--accent);color:var(--text-on-accent);font-size:0.72rem;font-weight:700;padding:1px 7px;border-radius:var(--radius-pixel);vertical-align:middle;margin-right:6px">OPTIONAL</span>
+          <strong>Client-side only — improves visuals and performance.</strong> Highlights: <strong>Sodium</strong> (big FPS boost), <strong>Distant Horizons</strong> (see much farther), <strong>Sodium Extra</strong> + <strong>Reese's Sodium Options</strong> (more graphics settings).
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 5 -->
+    <div class="card" style="margin-bottom:16px">
+      <h3 style="margin-bottom:4px">Step 5 — Install the mods</h3>
+      <ol style="margin:0;padding-left:20px;line-height:1.9;font-size:0.88rem">
+        <li>Open the zip file you downloaded</li>
+        <li>Copy or drag <strong>all the <code>.jar</code> files</strong> into the <code>mods</code> folder from Step 3</li>
+        <li>Make sure the <code>.jar</code> files are directly inside <code>mods/</code> — not in a subfolder</li>
+      </ol>
+    </div>
+
+    <!-- Step 6 -->
+    <div class="card" style="margin-bottom:16px">
+      <h3 style="margin-bottom:4px">Step 6 — Launch and connect</h3>
+      <ol style="margin:0;padding-left:20px;line-height:1.9;font-size:0.88rem">
+        <li>Open the <strong>Minecraft Launcher</strong></li>
+        <li>In the bottom-left dropdown, select the <strong>fabric-loader-<span class="mc-version">26.1.2</span></strong> profile</li>
+        <li>Click <strong>Play</strong> — first load takes longer while Fabric loads the mods</li>
+        <li>At the main menu, click <strong>Multiplayer → Add Server</strong></li>
+        <li>
+          Server address:
+          <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
+            <code style="background:var(--bg3);padding:5px 10px;border-radius:4px;font-size:0.9rem">approved-precipitation.gl.joinmc.link</code>
+            <button class="btn-copy" onclick="copyAddress()" title="Copy">⧉</button>
+          </div>
+        </li>
+        <li>Click <strong>Done</strong>, select the server, click <strong>Join Server</strong></li>
+      </ol>
+      <p style="color:var(--muted);font-size:0.82rem;margin-top:10px">
+        If the server shows as offline, check the <a href="javascript:void(0)" onclick="document.querySelector('[data-tab=server]').click()" style="color:var(--accent)">Server tab</a> — if it says OFF, someone needs to start it from the dashboard.
+      </p>
+    </div>
+
+    <!-- Troubleshooting -->
+    <div class="card">
+      <h3 style="margin-bottom:12px">Troubleshooting</h3>
+      <div style="font-size:0.86rem;line-height:1.7">
+
+        <details style="margin-bottom:10px">
+          <summary style="cursor:pointer;font-weight:600;padding:4px 0">"Incompatible Fabric API" or mod version error</summary>
+          <p style="color:var(--muted);margin:6px 0 0 0">You have the wrong version of a mod. Re-download from the <a href="javascript:void(0)" onclick="document.querySelector('[data-tab=mods]').click()" style="color:var(--accent)">Mods tab</a> — the versions there always match what the server is running.</p>
+        </details>
+
+        <details style="margin-bottom:10px">
+          <summary style="cursor:pointer;font-weight:600;padding:4px 0">Minecraft crashes on launch</summary>
+          <p style="color:var(--muted);margin:6px 0 0 0">Check for duplicate mods (two versions of the same mod in your folder). Also confirm you're launching the Fabric <span class="mc-version">26.1.2</span> profile, not vanilla.</p>
+        </details>
+
+        <details style="margin-bottom:10px">
+          <summary style="cursor:pointer;font-weight:600;padding:4px 0">"Java is not recognized" during Fabric install</summary>
+          <p style="color:var(--muted);margin:6px 0 0 0">Java <span class="java-version">25</span> isn't on your PATH. Re-run the <a href="https://adoptium.net/temurin/releases" target="_blank" rel="noopener" style="color:var(--accent)">Java installer</a> and make sure "Add to PATH" is checked. Restart your computer after.</p>
+        </details>
+
+        <details style="margin-bottom:10px">
+          <summary style="cursor:pointer;font-weight:600;padding:4px 0">Can't find the mods folder (Windows)</summary>
+          <p style="color:var(--muted);margin:6px 0 0 0">The <code>.minecraft</code> folder is hidden by default. In File Explorer, click View → check "Hidden items." Then navigate to <code>%appdata%\.minecraft\mods</code>.</p>
+        </details>
+
+        <details style="margin-bottom:10px">
+          <summary style="cursor:pointer;font-weight:600;padding:4px 0">Mods installed but Minecraft looks the same</summary>
+          <p style="color:var(--muted);margin:6px 0 0 0">You're likely on the vanilla profile. On the main menu, the bottom-left corner should say "Minecraft <span class="mc-version">26.1.2</span> / Fabric". If it just says "Minecraft <span class="mc-version">26.1.2</span>", switch to the Fabric profile in the launcher.</p>
+        </details>
+
+        <details style="margin-bottom:10px">
+          <summary style="cursor:pointer;font-weight:600;padding:4px 0">Server shows as offline / can't connect</summary>
+          <p style="color:var(--muted);margin:6px 0 0 0">Check the <a href="javascript:void(0)" onclick="document.querySelector('[data-tab=server]').click()" style="color:var(--accent)">Server tab</a>. If it says OFF, use the "Turn On Server" button — it may take 30–60 seconds to start.</p>
+        </details>
+
+        <details>
+          <summary style="cursor:pointer;font-weight:600;padding:4px 0">Voice chat — mic not working on macOS ("permissions" or "not compatible")</summary>
+          <p style="color:var(--muted);margin:6px 0 0 0">
+            macOS requires apps to be explicitly granted microphone access. Open <strong>System Settings → Privacy &amp; Security → Microphone</strong> and turn on the toggle for your Minecraft launcher (or "java"). If it's not listed, launch Minecraft with the voice chat mod loaded and join the server — macOS should prompt for permission then.<br><br>
+            On <strong>Apple Silicon (M1/M2/M3)</strong>: make sure you're running a native ARM JDK (e.g. <a href="https://www.azul.com/downloads/?os=macos&architecture=arm-64-bit&package=jdk" target="_blank" rel="noopener" style="color:var(--accent)">Azul Zulu ARM</a>). Running x86 Java under Rosetta can break native audio libraries the voice chat mod depends on.
+          </p>
+        </details>
+
+      </div>
+    </div>
+
+  </div>
+
+</main>
+
+<footer>
+  <div class="walking-matt-strip" aria-hidden="true">
+    <img id="walking-matt" class="walking-matt" src="assets/fun/walk-1.png" alt="" title="just vibing">
+  </div>
+  Auto-refreshes every 5s &nbsp;·&nbsp;
+  <a href="admin.html">Admin</a>
+</footer>
+
+<script src="config.js"></script>
+<script>
+async function downloadMods() {
+  window.location.href = `${API_BASE}/api/mods.zip`;
+}
+
+async function downloadClientMods() {
+  window.location.href = `${API_BASE}/api/mods/client.zip`;
+}
+
+function copyAddress() {
+  navigator.clipboard.writeText("approved-precipitation.gl.joinmc.link").then(() => {
+    document.querySelectorAll(".btn-copy").forEach(btn => {
+      const orig = btn.textContent;
+      btn.textContent = "✓";
+      setTimeout(() => { btn.textContent = orig; }, 2000);
+    });
+  });
+}
+
+function previewAndUploadAvatar() {
+  const input   = document.getElementById("acct-avatar-input");
+  const preview = document.getElementById("acct-avatar-preview");
+  const file    = input?.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  if (preview) { preview.src = url; preview.onload = () => URL.revokeObjectURL(url); }
+  if (typeof uploadAvatar === "function") uploadAvatar();
+}
+
+// Tabs
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    const tab = btn.dataset.tab;
+    document.getElementById(`tab-${tab}`).classList.add("active");
+    if (tab === "mods")         { loadModsTab(); ackModUpdates(); }
+    if (tab === "chat")         initChatTab();
+    if (tab === "announcements") initAnnouncementsTab();
+    if (tab === "community")    initCommunityTab();
+    if (tab === "settings")     onSettingsTabOpen();
+    if (tab === "instructions") initInstructionsTab();
+  });
+});
+
+// Deep links: #<tab> opens a tab, #<tab>/<section> also scrolls to that
+// settings section (e.g. #settings/discord from the Discord bot's /link).
+function openFromHash() {
+  const m = location.hash.match(/^#([a-z]+)(?:\/([a-z0-9-]+))?$/);
+  if (!m) return;
+  const btn = document.querySelector(`.tab-btn[data-tab="${m[1]}"]`);
+  if (!btn) return;
+  btn.click();
+  if (!m[2]) return;
+  const until = Date.now() + 8000;   // some sections appear only after a fetch
+  const scroll = () => {
+    const sec = document.getElementById(`sec-${m[2]}`);
+    if (sec && sec.offsetParent !== null) {
+      if (sec.tagName === "DETAILS") sec.open = true;
+      sec.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else if (Date.now() < until) {
+      setTimeout(scroll, 250);
+    }
+  };
+  scroll();
+}
+window.addEventListener("hashchange", openFromHash);
+// After the other DOMContentLoaded handlers (chat.js restores the login then)
+document.addEventListener("DOMContentLoaded", () => setTimeout(openFromHash, 0));
+
+function _renderModEntry(m, downloadUrl) {
+  return `
+    <div class="mod-entry" style="display:flex;align-items:flex-start;gap:12px">
+      <div style="flex:1">
+        <div class="mod-header">
+          <span class="mod-name">${escHtml(m.name || m.filename)}</span>
+          ${m.version ? `<span class="mod-version">v${escHtml(m.version)}</span>` : ""}
+        </div>
+        ${m.description ? `<div class="mod-desc">${escHtml(m.description)}</div>` : ""}
+        <div class="mod-meta">
+          ${m.authors && m.authors.length ? `<span>by ${escHtml(m.authors.join(", "))}</span> · ` : ""}
+          <span>${(m.size_bytes / 1024).toFixed(0)} KB</span>
+        </div>
+      </div>
+      ${downloadUrl ? `<a href="${downloadUrl}" class="btn btn-secondary" style="font-size:0.78rem;padding:4px 10px;flex-shrink:0">⬇</a>` : ""}
+    </div>`;
+}
+
+function initInstructionsTab() {
+  const all = document.getElementById("dl-all-btn");
+  const req = document.getElementById("dl-required-btn");
+  const rec = document.getElementById("dl-recommended-btn");
+  if (all) all.onclick = () => { window.location.href = `${API_BASE}/api/mods/all.zip`; };
+  if (req) req.onclick = () => { window.location.href = `${API_BASE}/api/mods/required.zip`; };
+  if (rec) rec.onclick = () => { window.location.href = `${API_BASE}/api/mods/recommended.zip`; };
+  loadFabricInstaller();
+}
+
+// Resolve the latest Fabric installer jar so the download button is one
+// click instead of a trip through fabricmc.net. Falls back to the site
+// link already in the href when the meta API is unreachable.
+let _fabricInstallerLoaded = false;
+async function loadFabricInstaller() {
+  if (_fabricInstallerLoaded) return;
+  try {
+    const r = await fetch("https://meta.fabricmc.net/v2/versions/installer");
+    if (!r.ok) return;
+    const list = await r.json();
+    const best = list.find(v => v.stable) || list[0];
+    if (!best || !best.url) return;
+    _fabricInstallerLoaded = true;
+    const btn = document.getElementById("fabric-installer-btn");
+    if (btn) { btn.href = best.url; btn.removeAttribute("target"); }
+    const jarName = `fabric-installer-${best.version}.jar`;
+    document.querySelectorAll(".fabric-jar-name").forEach(el => { el.textContent = jarName; });
+  } catch (e) { /* button keeps its fabricmc.net fallback */ }
+}
+
+function copyFabricCmd() {
+  const cmd = document.getElementById("fabric-cli-cmd");
+  if (!cmd) return;
+  navigator.clipboard.writeText(cmd.textContent.trim()).then(() => {
+    const btn = cmd.parentElement.querySelector(".btn-copy");
+    if (btn) { btn.textContent = "✓"; setTimeout(() => { btn.textContent = "⧉"; }, 2000); }
+  });
+}
+
+async function loadModsTab() {
+  const reqEl  = document.getElementById("required-mods-list");
+  const recEl  = document.getElementById("recommended-mods-list");
+  if (!reqEl || !recEl) return;
+  reqEl.innerHTML = recEl.innerHTML = "<span style='color:var(--muted)'>Loading…</span>";
+  try {
+    const r = await fetch(`${API_BASE}/api/mods/categories`);
+    if (!r.ok) throw new Error(r.status);
+    const { required, recommended } = await r.json();
+
+    reqEl.innerHTML = required.length
+      ? required.map(m => _renderModEntry(m, null)).join("")
+      : "<span style='color:var(--muted)'>None found</span>";
+
+    recEl.innerHTML = recommended.length
+      ? recommended.map(m => _renderModEntry(m, `${API_BASE}/api/mods/client/${encodeURIComponent(m.filename)}`)).join("")
+      : "<span style='color:var(--muted)'>None found</span>";
+
+    initModChecker({ required, recommended });
+  } catch (e) {
+    reqEl.innerHTML = recEl.innerHTML = `<span style="color:var(--red)">Failed to load: ${e.message}</span>`;
+  }
+}
+</script>
+<script src="assets/app.js"></script>
+<script src="assets/chat.js"></script>
+<script src="assets/announcements.js"></script>
+<script src="assets/community.js"></script>
+<script src="assets/steamdeck.js"></script>
+</body>
+</html>
