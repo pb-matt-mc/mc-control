@@ -785,6 +785,17 @@ function _buildDiscordMsgEl(m) {
   return div;
 }
 
+// Links in automated posts (e.g. the version announcement's Mods-tab link).
+// Runs on already-escaped text. Links to this site stay in the tab, so
+// "#mods" just switches tabs; anything else opens a new tab.
+function _linkify(escaped) {
+  return escaped.replace(/\bhttps?:\/\/[^\s<]+[^\s<.,;:!?)]/g, url => {
+    let same = false;
+    try { same = new URL(url.replace(/&amp;/g, "&")).origin === location.origin; } catch (e) { /* leave as text */ }
+    return `<a href="${url}"${same ? "" : ' target="_blank" rel="noopener"'} style="color:var(--accent)">${url}</a>`;
+  });
+}
+
 function buildMsgEl(m) {
   if (m.kind === "poll") return _buildPollCard(m);
   if (m.source === "discord") return _buildDiscordMsgEl(m);
@@ -801,7 +812,7 @@ function buildMsgEl(m) {
     const ts = m.ts ? new Date(m.ts * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
     div.innerHTML =
       `<span class="chat-auto-badge">AUTO</span> ` +
-      `<span class="chat-text" style="white-space:pre-wrap">${escHtml(m.text)}</span>` +
+      `<span class="chat-text" style="white-space:pre-wrap">${_linkify(escHtml(m.text))}</span>` +
       `<span class="chat-ts">${ts}</span>`;
     if (m.images && m.images.length) {
       const row = document.createElement("div");
