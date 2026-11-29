@@ -1023,3 +1023,8 @@ body.no-sprinkles .status-card.has-ground { padding-bottom: 24px; }
 
 /* Chat: #announcements is read-only */
 .chat-readonly-note { margin-top: 8px; padding: 8px 12px; border: 1px dashed var(--border); border-radius: var(--radius); color: var(--muted); font-size: 0.82rem; }
+
+/* Tab search boxes (Mods, Instructions) */
+.tab-search { position: relative; margin-bottom: 16px; }
+.tab-search input { width: 100%; padding-right: 110px; }
+.tab-search-count { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 0.78rem; color: var(--muted); pointer-events: none; }

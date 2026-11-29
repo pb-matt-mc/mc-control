@@ -758,3 +758,72 @@ function openImageLightbox(src) {
   lb.innerHTML = `<img src="${src}" style="max-width:90vw;max-height:90vh;border-radius:8px;box-shadow:0 4px 40px #000">`;
   lb.style.display = "flex";
 }
+
+// ── Tab search (Mods, Instructions) ──────────────────────────────────────────
+// Hides what doesn't match every typed word; Escape clears.
+
+function _searchWords(input) {
+  return (input?.value || "").toLowerCase().split(/\s+/).filter(Boolean);
+}
+function _matches(el, words) {
+  const text = el.textContent.toLowerCase();
+  return words.every(w => text.includes(w));
+}
+function _setCount(id, words, n, noun) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = words.length ? (n ? `${n} ${noun}${n === 1 ? "" : "s"}` : "No matches") : "";
+}
+
+function applyModsSearch() {
+  const words = _searchWords(document.getElementById("mods-search"));
+  let shown = 0;
+  document.querySelectorAll("#required-mods-list .mod-entry, #recommended-mods-list .mod-entry").forEach(e => {
+    const ok = _matches(e, words);
+    e.style.display = ok ? "" : "none";
+    if (ok) shown++;
+  });
+  // Hide a whole list card when none of its mods match
+  ["required-mods-list", "recommended-mods-list"].forEach(id => {
+    const list = document.getElementById(id);
+    const card = list?.closest(".card");
+    if (!card) return;
+    const any = [...list.querySelectorAll(".mod-entry")].some(e => e.style.display !== "none");
+    card.style.display = !words.length || any ? "" : "none";
+  });
+  _setCount("mods-search-count", words, shown, "mod");
+}
+
+function applyInstructionsSearch() {
+  const words = _searchWords(document.getElementById("instr-search"));
+  const cards = document.querySelectorAll("#tab-instructions > .card");
+  let shown = 0;
+  cards.forEach(card => {
+    const items = card.querySelectorAll("details");
+    let ok;
+    if (words.length && items.length && !_matches(card.querySelector("h3") || card, words)) {
+      // Card with collapsible items (Troubleshooting): show only matching ones, opened
+      let any = false;
+      items.forEach(d => {
+        const m = _matches(d, words);
+        d.style.display = m ? "" : "none";
+        if (m) { d.open = true; any = true; }
+      });
+      ok = any || _matches(card, words);
+    } else {
+      items.forEach(d => { d.style.display = ""; if (!words.length) d.open = false; });
+      ok = _matches(card, words);
+    }
+    card.style.display = ok ? "" : "none";
+    if (ok) shown++;
+  });
+  _setCount("instr-search-count", words, shown, "section");
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  [["mods-search", applyModsSearch], ["instr-search", applyInstructionsSearch]].forEach(([id, fn]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener("input", fn);
+    el.addEventListener("keydown", e => { if (e.key === "Escape") { el.value = ""; fn(); } });
+  });
+});

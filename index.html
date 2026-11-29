@@ -252,6 +252,11 @@
       </div>
     </div>
 
+    <div class="tab-search">
+      <input type="search" id="mods-search" placeholder="🔍 Search mods (name, description, author)" autocomplete="off">
+      <span class="tab-search-count" id="mods-search-count"></span>
+    </div>
+
     <!-- Download everything -->
     <div style="text-align:center;margin-bottom:20px">
       <a href="javascript:void(0)" onclick="window.location.href=API_BASE+'/api/mods/all.zip'" class="btn btn-primary" style="font-size:0.92rem;padding:9px 20px">⬇ Download everything (.zip)</a>
@@ -424,6 +429,11 @@
 
   <!-- Instructions tab -->
   <div class="tab-panel" id="tab-instructions" style="padding-top:20px">
+
+    <div class="tab-search">
+      <input type="search" id="instr-search" placeholder="🔍 Search the instructions (e.g. java, mods folder, crash)" autocomplete="off">
+      <span class="tab-search-count" id="instr-search-count"></span>
+    </div>
 
     <!-- Quick summary -->
     <div class="card" style="margin-bottom:16px;border-left:3px solid var(--accent)">
@@ -782,6 +792,7 @@ async function loadModsTab() {
       : "<span style='color:var(--muted)'>None found</span>";
 
     initModChecker({ required, recommended });
+    applyModsSearch();
   } catch (e) {
     reqEl.innerHTML = recEl.innerHTML = `<span style="color:var(--red)">Failed to load: ${e.message}</span>`;
   }
