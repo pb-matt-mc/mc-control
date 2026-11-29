@@ -418,11 +418,12 @@ function initChatTab() {
 
   root.innerHTML = `
     <div class="chat-layout">
-      ${chatToken ? `
       <div class="chat-sidebar" id="chat-sidebar">
         <div class="chat-sidebar-section">
           <button class="chat-ch-btn ${currentChannel === "general" ? "active" : ""}" data-ch="general" id="chat-general-btn"># General</button>
+          <button class="chat-ch-btn ${currentChannel === "announcements" ? "active" : ""}" data-ch="announcements" id="chat-announce-btn"># Announcements</button>
         </div>
+        ${chatToken ? `
         <div class="chat-sidebar-section" id="chat-dm-section" style="display:none">
           <div class="chat-sidebar-label">Direct Messages</div>
           <div id="chat-dm-channels"></div>
@@ -431,13 +432,16 @@ function initChatTab() {
           <div class="chat-sidebar-label">Admin DMs</div>
           <div id="chat-admin-dm-channels"></div>
         </div>
-        ${(!chatPerms || chatPerms.can_dm !== false) ? `<button class="btn btn-secondary" id="btn-new-dm" style="font-size:0.75rem;padding:3px 8px;margin-top:8px;width:100%">+ New DM</button>` : ""}
-      </div>` : ""}
+        ${(!chatPerms || chatPerms.can_dm !== false) ? `<button class="btn btn-secondary" id="btn-new-dm" style="font-size:0.75rem;padding:3px 8px;margin-top:8px;width:100%">+ New DM</button>` : ""}` : ""}
+      </div>
       <div class="chat-main">
         <div class="chat-channel-header" id="chat-channel-header"># general</div>
         <div class="chat-discord-bar" id="chat-discord-bar" style="display:none"></div>
         <div id="chat-messages" class="chat-messages"></div>
-        <div style="display:flex;gap:8px;margin-top:8px">
+        <div class="chat-readonly-note" id="chat-readonly-note" style="display:none">
+          Read-only: server news, version upgrades, mod changes and admin updates.
+        </div>
+        <div id="chat-compose" style="display:flex;gap:8px;margin-top:8px">
           <input type="text" id="chat-input"
             placeholder="${chatToken ? "Message #general" : "Log in to chat"}"
             style="flex:1" maxlength="500" autocomplete="off"
@@ -450,6 +454,7 @@ function initChatTab() {
     </div>`;
 
   document.getElementById("chat-general-btn")?.addEventListener("click", () => switchChannel("general"));
+  document.getElementById("chat-announce-btn")?.addEventListener("click", () => switchChannel("announcements"));
   _loadDynamicChannels();
   _loadDiscordInfo();
 
@@ -577,6 +582,13 @@ function switchChannel(channelId) {
       input.placeholder = `Message #${channelId}`;
     }
   }
+
+  // #announcements is a read-only log: no composer
+  const readOnly = channelId === "announcements";
+  const compose = document.getElementById("chat-compose");
+  const note = document.getElementById("chat-readonly-note");
+  if (compose) compose.style.display = readOnly ? "none" : "flex";
+  if (note) note.style.display = readOnly ? "" : "none";
 
   // Clear and reload messages
   const container = document.getElementById("chat-messages");
@@ -855,8 +867,6 @@ async function sendMessage() {
 function updateSettingsAccount() {
   const loggedIn   = document.getElementById("settings-logged-in");
   const loggedOut  = document.getElementById("settings-logged-out");
-  const notifBox   = document.getElementById("acct-notify-box");
-  const notifLogin = document.getElementById("notify-logged-out");
   if (!loggedIn || !loggedOut) return;
   if (chatToken && chatUser) {
     loggedOut.style.display = "none";
@@ -876,15 +886,6 @@ function updateSettingsAccount() {
       const el = document.getElementById(id);
       if (el) el.style.display = restricted ? "none" : "";
     });
-
-    // Notifications section: needs a full (non-temp) account
-    if (notifBox)   notifBox.style.display   = restricted ? "none" : "";
-    if (notifLogin) {
-      notifLogin.style.display = restricted ? "" : "none";
-      if (restricted) notifLogin.innerHTML =
-        "Link a Minecraft account to set up personal push notifications.";
-    }
-    if (!restricted) loadNotifyPrefs();
 
     // Expiry notice for temp/unverified accounts
     const notice = document.getElementById("acct-temp-notice");
@@ -930,13 +931,6 @@ function updateSettingsAccount() {
   } else {
     loggedIn.style.display  = "none";
     loggedOut.style.display = "";
-    if (notifBox) notifBox.style.display = "none";
-    if (notifLogin) {
-      notifLogin.style.display = "";
-      notifLogin.innerHTML =
-        `<a href="javascript:void(0)" onclick="openLoginModal()" style="color:var(--accent)">Log in</a>` +
-        ` to set up personal push notifications.`;
-    }
   }
   if (typeof updateSteamDeckSection === "function") updateSteamDeckSection();
   updateDiscordLinkSection();
@@ -945,109 +939,6 @@ function updateSettingsAccount() {
 // ── Settings: Personal notifications ─────────────────────────────────────────
 // Every type is trinary: On / Off / If On Server (fires only while your
 // linked MC account is online on the server).
-
-const NOTIFY_PREF_GROUPS = [
-  ["Server", [
-    ["server_started", "Server started"],
-    ["server_stopped", "Server stopped"],
-    ["timeout_warnings", "Server timeout warnings"],
-  ]],
-  ["Players", [
-    ["player_joined", "Player logged on"],
-    ["player_left", "Player logged off"],
-    ["game_chat", "Game chat"],
-  ]],
-  ["Community", [
-    ["announcements", "New announcements"],
-    ["polls", "New polls & poll results"],
-    ["account_created", "New account creation"],
-    ["content_updates", "Mod / world / version updates"],
-    ["weekly_digest", "Weekly digest"],
-  ]],
-];
-
-function _notifyRow(kind, key, label, mode, idx) {
-  const radios = [["on", "On"], ["off", "Off"], ["if_on_server", "If On Server"]].map(([v, t]) =>
-    `<label class="np-mode${mode === v ? " active" : ""}">` +
-    `<input type="radio" name="np-${idx}" value="${v}" data-kind="${kind}" data-key="${escHtml(key)}" ${mode === v ? "checked" : ""}>${t}</label>`
-  ).join("");
-  return `<div class="np-row"><span class="np-label">${escHtml(label)}</span><span class="np-modes">${radios}</span></div>`;
-}
-
-async function loadNotifyPrefs() {
-  const box = document.getElementById("acct-notify-box");
-  if (!box || !chatToken) return;
-  try {
-    const r = await fetch(`${API_BASE}/api/chat/notify-prefs`, {
-      headers: { "X-Chat-Token": chatToken },
-    });
-    if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.detail || r.status); }
-    const d = await r.json();
-
-    let idx = 0;
-    let html =
-      `<p style="color:var(--muted);font-size:0.78rem;margin:0 0 10px">` +
-      `<strong>If On Server</strong> = notify only while your Minecraft account is logged into the server.</p>`;
-    const subSection = (name, rowsHtml) =>
-      `<details class="np-sub" open><summary>${escHtml(name)}</summary>` +
-      `<div class="np-sub-body">${rowsHtml}</div></details>`;
-    for (const [group, rows] of NOTIFY_PREF_GROUPS) {
-      html += subSection(group, rows.map(([key, label]) =>
-        _notifyRow("pref", key, label, d.prefs[key] || "off", idx++)).join(""));
-    }
-    // Channel rows come from the API: public channels, then one row per
-    // other registered user (covers DM threads that don't exist yet)
-    const chRow = r =>
-      _notifyRow("channel", r.id, r.label, (d.channels || {})[r.id] || "off", idx++);
-    const allRows = d.channel_rows || [];
-    html += subSection("Chat channels",
-      allRows.filter(r => r.group === "channels").map(chRow).join(""));
-    const dmDefaultRows = allRows.filter(r => r.group === "dms_default");
-    const dmRows = allRows.filter(r => r.group === "dms");
-    if (dmRows.length || dmDefaultRows.length) {
-      const defaultHtml = dmDefaultRows.map(r => {
-        const mode = (d.channels || {})[r.id] || "off";
-        const rowHtml = _notifyRow("channel", r.id, r.label, mode, idx++);
-        return `<div class="np-dm-default">${rowHtml}</div>`;
-      }).join("");
-      html += subSection("Direct messages (per user)", defaultHtml + dmRows.map(chRow).join(""));
-    }
-    html +=
-      `<div style="color:var(--muted);font-size:0.8rem;line-height:1.6;margin-top:12px">` +
-      `Subscribe in the ntfy app (or browser) to your private topic — don't share it:<br>` +
-      `<code style="user-select:all">${escHtml(d.topic)}</code> ` +
-      `<a href="${escHtml(d.topic_url)}" target="_blank" rel="noopener" style="color:var(--accent)">Open in browser ↗</a>` +
-      `</div>`;
-    box.innerHTML = html;
-
-    box.querySelectorAll("input[type=radio]").forEach(input => {
-      input.addEventListener("change", () => saveNotifyPref(input));
-    });
-  } catch (e) {
-    box.innerHTML = `<span style="color:var(--red)">${escHtml(e.message)}</span>`;
-  }
-}
-
-async function saveNotifyPref(input) {
-  if (!chatToken) return;
-  const body = input.dataset.kind === "channel"
-    ? { channels: { [input.dataset.key]: input.value } }
-    : { prefs: { [input.dataset.key]: input.value } };
-  try {
-    const r = await fetch(`${API_BASE}/api/chat/notify-prefs`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json", "X-Chat-Token": chatToken },
-      body: JSON.stringify(body),
-    });
-    if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.detail || r.status); }
-    // Re-highlight the active segment in this row
-    input.closest(".np-modes")?.querySelectorAll(".np-mode").forEach(l =>
-      l.classList.toggle("active", l.querySelector("input").checked));
-    showToast("Notification preference saved");
-  } catch (e) {
-    showToast("Saving failed: " + e.message);
-  }
-}
 
 async function saveAccountSettings() {
   if (!chatToken) return;
@@ -1386,4 +1277,12 @@ async function _openDiscordSignup(token) {
   $("ds-submit").onclick = submit;
   ["ds-password", "ds-confirm"].forEach(id =>
     $(id).onkeydown = e => { if (e.key === "Enter") submit(); });
+}
+
+
+// Jump straight to the announcements channel (Server tab's version banner)
+function openAnnouncements() {
+  currentChannel = "announcements";
+  document.querySelector('.tab-btn[data-tab="chat"]')?.click();
+  switchChannel("announcements");
 }

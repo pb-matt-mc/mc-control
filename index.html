@@ -198,8 +198,6 @@
     <button class="tab-btn active" data-tab="server">Server</button>
     <button class="tab-btn" data-tab="mods">Mods</button>
     <button class="tab-btn" data-tab="chat">Chat</button>
-    <button class="tab-btn" data-tab="announcements">Announcements</button>
-    <button class="tab-btn" data-tab="community">Community</button>
     <button class="tab-btn" data-tab="settings">Settings</button>
     <button class="tab-btn" data-tab="instructions">Instructions</button>
   </div>
@@ -207,7 +205,7 @@
   <!-- Server tab -->
   <div class="tab-panel active" id="tab-server" style="padding-top:20px">
     <a id="version-banner" class="version-banner" href="javascript:void(0)" hidden
-       onclick="document.querySelector('[data-tab=community]').click()" title="See the update post">
+       onclick="openAnnouncements()" title="See the announcements">
       <img id="version-banner-img" alt="">
     </a>
     <div class="grid">
@@ -352,87 +350,6 @@
 
   </div>
 
-  <!-- Community tab -->
-  <div class="tab-panel" id="tab-community" style="padding-top:20px">
-
-    <!-- Notifications -->
-    <div class="card" style="margin-bottom:16px;display:none" id="notify-card">
-      <h3>🔔 Server Notifications</h3>
-      <p style="color:var(--muted);font-size:0.85rem;margin:6px 0 10px">
-        Get a push notification when the server starts or stops. Free, no account needed.
-      </p>
-      <ol style="font-size:0.85rem;line-height:1.7;margin:0 0 10px;padding-left:20px">
-        <li>Install the <strong>ntfy</strong> app (<a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener" style="color:var(--accent)">Android</a> · <a href="https://apps.apple.com/us/app/ntfy/id1625396347" target="_blank" rel="noopener" style="color:var(--accent)">iOS</a>) — or just use the browser link below</li>
-        <li>Subscribe to the topic: <code id="notify-topic-name" style="user-select:all"></code></li>
-      </ol>
-      <a id="notify-topic-link" href="#" target="_blank" rel="noopener" class="btn btn-secondary" style="font-size:0.82rem">Open in browser ↗</a>
-    </div>
-
-    <!-- Polls -->
-    <div class="card" style="margin-bottom:16px">
-      <h3>Polls</h3>
-      <div id="community-polls" style="margin-top:12px"><span style="color:var(--muted)">Loading…</span></div>
-    </div>
-
-    <!-- Updates -->
-    <div class="card" style="margin-bottom:16px">
-      <h3>Updates</h3>
-      <div id="community-updates" style="margin-top:12px"><span style="color:var(--muted)">Loading…</span></div>
-    </div>
-
-    <!-- Suggestions -->
-    <div class="card">
-      <h3>Suggestions</h3>
-      <p style="color:var(--muted);font-size:0.82rem;margin:8px 0 14px">
-        Have an idea for a poll or want to suggest something to the admin? Submit it here.
-        <span id="suggest-login-note"> <a href="javascript:void(0)" onclick="openLoginModal()" style="color:var(--accent)">Log in</a> to submit.</span>
-      </p>
-      <div id="suggest-forms">
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
-          <button class="btn btn-secondary" id="btn-suggest-poll" style="font-size:0.85rem">💡 Suggest a Poll</button>
-          <button class="btn btn-secondary" id="btn-suggest-update" style="font-size:0.85rem">📢 Suggest an Update</button>
-        </div>
-        <!-- Poll suggestion form -->
-        <div id="suggest-poll-form" style="display:none">
-          <div id="suggest-poll-alert"></div>
-          <div class="field">
-            <label>Poll question</label>
-            <input type="text" id="suggest-poll-question" placeholder="What should we add to the server?" maxlength="300">
-          </div>
-          <div class="field">
-            <label>Options <span style="color:var(--muted);font-size:0.75rem">(2–10)</span></label>
-            <div id="suggest-poll-options">
-              <div class="poll-option-row"><input type="text" placeholder="Option 1" maxlength="100"><button class="btn-remove-option" title="Remove">✕</button></div>
-              <div class="poll-option-row"><input type="text" placeholder="Option 2" maxlength="100"><button class="btn-remove-option" title="Remove">✕</button></div>
-            </div>
-            <button class="btn btn-secondary" id="btn-suggest-add-option" style="font-size:0.78rem;padding:4px 10px;margin-top:6px">+ Add option</button>
-          </div>
-          <div style="display:flex;gap:8px;margin-top:4px">
-            <button class="btn btn-primary" id="btn-suggest-poll-submit" style="font-size:0.85rem">Submit suggestion</button>
-            <button class="btn btn-secondary" onclick="document.getElementById('suggest-poll-form').style.display='none'" style="font-size:0.85rem">Cancel</button>
-          </div>
-        </div>
-        <!-- Update suggestion form -->
-        <div id="suggest-update-form" style="display:none">
-          <div id="suggest-update-alert"></div>
-          <div class="field">
-            <label>Title</label>
-            <input type="text" id="suggest-update-title" placeholder="Short title for the suggestion" maxlength="200">
-          </div>
-          <div class="field">
-            <label>Description</label>
-            <textarea id="suggest-update-description" placeholder="Describe the update idea…" rows="4" maxlength="5000" style="font-family:inherit"></textarea>
-          </div>
-          <div style="display:flex;gap:8px;margin-top:4px">
-            <button class="btn btn-primary" id="btn-suggest-update-submit" style="font-size:0.85rem">Submit suggestion</button>
-            <button class="btn btn-secondary" onclick="document.getElementById('suggest-update-form').style.display='none'" style="font-size:0.85rem">Cancel</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-  </div>
-
   <!-- Chat tab -->
   <div class="tab-panel" id="tab-chat" style="padding-top:20px">
     <div class="card">
@@ -440,31 +357,8 @@
     </div>
   </div>
 
-  <!-- Announcements tab — read-only automated log, no composer -->
-  <div class="tab-panel" id="tab-announcements" style="padding-top:20px">
-    <div class="card">
-      <h3 style="margin-bottom:2px">Announcements</h3>
-      <p style="font-size:0.8rem;color:var(--muted);margin:0 0 12px">Automated log — poll results, mod changes, version switches, backup restores. Nobody can post here.</p>
-      <div id="announcements-root"></div>
-    </div>
-  </div>
-
   <!-- Settings tab -->
   <div class="tab-panel" id="tab-settings" style="padding-top:20px">
-
-    <!-- Notifications -->
-    <details class="settings-section" id="sec-notifications" open>
-      <summary>🔔 Notifications</summary>
-      <div class="settings-section-body">
-        <div id="notify-logged-out" style="font-size:0.88rem;color:var(--muted)">
-          <a href="javascript:void(0)" onclick="openLoginModal()" style="color:var(--accent)">Log in</a>
-          to set up personal push notifications.
-        </div>
-        <div id="acct-notify-box" style="display:none;font-size:0.85rem">
-          <span style="color:var(--muted)">Loading…</span>
-        </div>
-      </div>
-    </details>
 
     <!-- Profile -->
     <details class="settings-section" id="sec-profile" open>
@@ -526,36 +420,6 @@
       </div>
     </details>
 
-    <!-- Display -->
-    <details class="settings-section" id="sec-display" open>
-      <summary>🎨 Display</summary>
-      <div class="settings-section-body">
-        <label style="display:flex;align-items:center;gap:10px;cursor:pointer">
-          <input type="checkbox" id="theme-sprinkles-toggle" checked>
-          <span>Drop decorations <span style="color:var(--muted);font-size:0.85rem">(sprites from the current Minecraft drop, on the status card, in the footer and in empty lists)</span></span>
-        </label>
-      </div>
-    </details>
-
-    <!-- Server information -->
-    <details class="settings-section" id="sec-server-info" open>
-      <summary>🖥 Server Information</summary>
-      <div class="settings-section-body">
-        <p style="color:var(--muted);font-size:0.88rem;margin:0 0 4px">Address</p>
-        <div style="display:flex;align-items:center;gap:8px">
-          <code style="background:var(--bg3);padding:6px 10px;border-radius:4px;font-size:0.9rem">approved-precipitation.gl.joinmc.link</code>
-          <button class="btn-copy" onclick="copyAddress()" title="Copy">⧉</button>
-        </div>
-        <p style="color:var(--muted);font-size:0.88rem;margin:10px 0 4px">Port</p>
-        <code style="background:var(--bg3);padding:6px 10px;border-radius:4px;font-size:0.9rem">25565</code>
-
-        <div id="server-meta" style="margin-top:14px;font-size:0.88rem;color:var(--muted)"></div>
-
-        <h4 style="margin:16px 0 4px;font-size:0.95rem">Game Settings</h4>
-        <p style="color:var(--muted);font-size:0.8rem;margin:0 0 10px">Live values from server.properties</p>
-        <table class="game-info-table"><tbody id="game-info-table"><tr><td colspan="2" style="color:var(--muted)">Loading…</td></tr></tbody></table>
-      </div>
-    </details>
   </div>
 
   <!-- Instructions tab -->
@@ -812,8 +676,6 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
     document.getElementById(`tab-${tab}`).classList.add("active");
     if (tab === "mods")         { loadModsTab(); ackModUpdates(); }
     if (tab === "chat")         initChatTab();
-    if (tab === "announcements") initAnnouncementsTab();
-    if (tab === "community")    initCommunityTab();
     if (tab === "settings")     onSettingsTabOpen();
     if (tab === "instructions") initInstructionsTab();
   });
@@ -927,8 +789,6 @@ async function loadModsTab() {
 </script>
 <script src="assets/app.js"></script>
 <script src="assets/chat.js"></script>
-<script src="assets/announcements.js"></script>
-<script src="assets/community.js"></script>
 <script src="assets/steamdeck.js"></script>
 <script src="assets/theme.js"></script>
 </body>

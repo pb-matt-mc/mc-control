@@ -1371,7 +1371,7 @@ async function activateVersion(name) {
 
 async function postVersionBanner() {
   const btn = document.getElementById("btn-ver-banner");
-  if (!confirm("Generate the version banner and post it to Community → Updates?")) return;
+  if (!confirm("Generate the version banner and post it (Server tab banner + #announcements)?")) return;
   btn.disabled = true;
   btn.innerHTML = `<span class="spinner"></span> Rendering…`;
   try {

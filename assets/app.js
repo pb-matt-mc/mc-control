@@ -525,21 +525,6 @@ function onSettingsTabOpen() {
   if (typeof updateSettingsAccount === "function") updateSettingsAccount();
 }
 
-async function loadNotifyInfo() {
-  const card = document.getElementById("notify-card");
-  if (!card || card.dataset.loaded) return;
-  try {
-    const r = await fetch(`${API_BASE}/api/notify-info`);
-    if (!r.ok) return;
-    const d = await r.json();
-    if (!d.public_topic_url) return; // notifications not configured — card stays hidden
-    card.dataset.loaded = "1";
-    const topic = d.public_topic_url.split("/").pop();
-    document.getElementById("notify-topic-name").textContent = topic;
-    document.getElementById("notify-topic-link").href = d.public_topic_url;
-    card.style.display = "";
-  } catch (e) { /* silent */ }
-}
 
 // ── Mod checker ───────────────────────────────────────────────────────────────
 
@@ -727,3 +712,43 @@ function clearModChecker() {
     matt.src = `assets/fun/walk-${frame}.png`;
   }, 120);
 })();
+
+// ── Server tab: latest version banner (was in community.js) ──────────────────
+
+async function loadVersionBanner() {
+  const link = document.getElementById("version-banner");
+  const img  = document.getElementById("version-banner-img");
+  if (!link || !img) return;
+  try {
+    const r = await fetch(`${API_BASE}/api/community/version-banner`);
+    if (!r.ok) return;
+    const b = await r.json();
+    if (!b) { link.hidden = true; return; }
+    const src = `${API_BASE}/api/community/updates/image/${encodeURIComponent(b.image)}`;
+    if (img.getAttribute("src") !== src) {
+      img.onload  = () => { link.hidden = false; };
+      img.onerror = () => { link.hidden = true; };
+      img.src = src;
+      img.alt = b.title;
+    }
+  } catch (e) { /* API unreachable: leave the tab as it was */ }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  loadVersionBanner();
+  setInterval(loadVersionBanner, 5 * 60 * 1000);
+});
+
+// Full-size view for clicked images (Steam Deck card previews)
+function openImageLightbox(src) {
+  let lb = document.getElementById("img-lightbox");
+  if (!lb) {
+    lb = document.createElement("div");
+    lb.id = "img-lightbox";
+    lb.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;z-index:2000;cursor:zoom-out";
+    lb.addEventListener("click", () => lb.remove());
+    document.body.appendChild(lb);
+  }
+  lb.innerHTML = `<img src="${src}" style="max-width:90vw;max-height:90vh;border-radius:8px;box-shadow:0 4px 40px #000">`;
+  lb.style.display = "flex";
+}

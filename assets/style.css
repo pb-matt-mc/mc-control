@@ -1020,3 +1020,6 @@ body.no-sprinkles .status-card.has-ground { padding-bottom: 24px; }
   .theme-ground { left: 12px; right: 12px; }
   .theme-ground .theme-sprite { height: 26px; }
 }
+
+/* Chat: #announcements is read-only */
+.chat-readonly-note { margin-top: 8px; padding: 8px 12px; border: 1px dashed var(--border); border-radius: var(--radius); color: var(--muted); font-size: 0.82rem; }
