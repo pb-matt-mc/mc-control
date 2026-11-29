@@ -414,6 +414,32 @@ async function loadLeaderboard() {
         <span class="lb-name" title="${escHtml(p.name)}">${escHtml(p.name)}</span>
         <span class="lb-val" title="${escHtml(p.display)}"><span class="lb-full">${escHtml(p.display)}</span><span class="lb-short">${escHtml(p.short)}</span></span>
       </li>`).join("");
+    // Phones: heads only; tapping one shows that player's rank, name and value
+    const heads = document.getElementById("lb-heads");
+    const detail = document.getElementById("lb-detail");
+    const ord = ["1st", "2nd", "3rd"];
+    heads.innerHTML = d.rows.map((p, i) => `
+      <button type="button" class="lb-headbtn" data-i="${i}" aria-controls="lb-detail" aria-expanded="false"
+              aria-label="${ord[i]}: ${escHtml(p.name)}, ${escHtml(p.display)}">
+        <img src="https://mc-heads.net/avatar/${encodeURIComponent(p.name)}/32" alt="" width="28" height="28"
+             onerror="this.style.visibility='hidden'"><span class="lb-headrank" aria-hidden="true">${i + 1}</span>
+      </button>`).join("");
+    const pick = i => {
+      heads.querySelectorAll(".lb-headbtn").forEach(b => {
+        const on = +b.dataset.i === i;
+        b.classList.toggle("on", on);
+        b.setAttribute("aria-expanded", on ? "true" : "false");
+      });
+      if (i == null) { detail.hidden = true; detail.textContent = ""; return; }
+      const p = d.rows[i];
+      detail.innerHTML = `<span class="lb-detail-rank">${ord[i]}</span> <strong>${escHtml(p.name)}</strong> <span class="lb-detail-val">${escHtml(p.display)}</span>`;
+      detail.hidden = false;
+    };
+    heads.querySelectorAll(".lb-headbtn").forEach(b => b.addEventListener("click", e => {
+      e.stopPropagation();
+      pick(b.classList.contains("on") ? null : +b.dataset.i);
+    }));
+    pick(null);
     document.getElementById("lb-asof").textContent = _lbAsOf(d.as_of);
     box.hidden = false;
     document.querySelector(".status-card")?.classList.add("has-board");
@@ -421,6 +447,13 @@ async function loadLeaderboard() {
     hide();
   }
 }
+
+// Tapping anywhere else closes the leaderboard's player detail
+document.addEventListener("click", e => {
+  if (e.target.closest && e.target.closest("#lb-heads")) return;
+  const open = document.querySelector("#lb-heads .lb-headbtn.on");
+  if (open) open.click();
+});
 
 // ── Client-mod update detection ───────────────────────────────────────────────
 

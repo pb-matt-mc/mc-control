@@ -3,7 +3,7 @@
  * The look itself (season colour, status-card art) comes from theme/theme.css
  * with no script. This file only places the drop's sprites, using positions
  * baked into theme/manifest.json (same spots on every visit): a drifting
- * grid behind the status card, scenery in the footer strip. Everything is
+ * grid behind the status card and along the bottom of the screen. Everything is
  * decoration: aria-hidden, never over text or controls, hidden under
  * prefers-reduced-motion (CSS) and switchable off in Settings → Display.
  * No manifest (or no sprites) = the site renders exactly as before.
@@ -47,21 +47,22 @@
     return `<img class="theme-empty-sprite" src="theme/${s.file}" alt="" aria-hidden="true">`;
   };
 
-  // Hero grid: the drop's sprites tiled behind the status card, drifting
-  // slowly and bleeding into the gutter around it. Layout (cells, tilt,
-  // size, opacity) is baked into manifest.grid. It mounts in .hero-stage,
-  // outside the card, so the card's own scrim never dims it.
-  function heroGrid(stage) {
+  // Drifting sprite grid. Layout (cells, tilt, size, opacity) is baked into
+  // manifest.grid; `rows` repeats its rows to fill a taller area. Two copies
+  // of the block side by side drift -50% for a seamless loop.
+  function driftGrid(cls, rows) {
     const g = manifest.grid;
-    if (!stage || !g || !Array.isArray(g.cells) || !g.cells.length || !g.cols) return false;
+    if (!g || !Array.isArray(g.cells) || !g.cells.length || !g.cols) return null;
     const files = {};
     manifest.sprites.forEach(s => { files[s.name] = "theme/" + s.file; });
+    const n = Math.max(1, rows || Math.ceil(g.cells.length / g.cols)) * g.cols;
     const block = () => {
       const b = document.createElement("div");
       b.className = "theme-grid-block";
       b.style.gridTemplateColumns = `repeat(${g.cols}, ${g.cell}px)`;
       b.style.gridAutoRows = g.cell + "px";
-      g.cells.forEach((c, i) => {
+      for (let i = 0; i < n; i++) {
+        const c = g.cells[i % g.cells.length];
         const cell = document.createElement("div");
         cell.className = "theme-grid-cell" + (Math.floor(i / g.cols) % 2 ? " odd" : "");
         const src = files[c.sprite];
@@ -75,31 +76,43 @@
           cell.appendChild(img);
         }
         b.appendChild(cell);
-      });
+      }
       return b;
     };
-    const grid = document.createElement("div");
-    grid.className = "theme-grid";
-    grid.setAttribute("aria-hidden", "true");
+    const el = document.createElement("div");
+    el.className = cls;
+    el.setAttribute("aria-hidden", "true");
     const track = document.createElement("div");
     track.className = "theme-grid-track";
     track.append(block(), block());
-    grid.appendChild(track);
-    stage.prepend(grid);
-    return true;
+    el.appendChild(track);
+    return el;
   }
 
   function mount() {
-    // Status card: the drifting sprite grid; the older ground line in its
-    // own band at the bottom only when the theme has no grid
+    // Status card: the sprite grid drifting behind it; the older ground line
+    // in its own band only when the theme has no grid
     const card = document.querySelector(".status-card");
-    const ground = card && !heroGrid(document.querySelector(".hero-stage")) && layer("hero", "theme-ground");
+    const stage = document.querySelector(".hero-stage");
+    const grid = stage && driftGrid("theme-grid");
+    if (grid) stage.prepend(grid);
+    const ground = card && !grid && layer("hero", "theme-ground");
     if (ground) { card.appendChild(ground); card.classList.add("has-ground"); }
-    // Footer: scenery in the walking guy's own strip, behind him, on his baseline
-    const strip = document.querySelector(".walking-matt-strip");
-    const scenery = strip && layer("footer", "theme-scenery");
-    if (scenery) strip.insertBefore(scenery, strip.firstChild);
+    // Bottom of the screen: the same drift, pinned to the viewport and fading
+    // out toward the middle (replaces the footer strip's scenery; the walking
+    // guy keeps his strip). Enough rows to fill half of the tallest screen.
+    const cell = (manifest.grid || {}).cell || 48;
+    const field = driftGrid("theme-screen-field", Math.ceil(Math.max(screen.height || 0, innerHeight) / 2 / cell) + 1);
+    if (field) {
+      document.body.appendChild(field);
+      document.body.classList.add("has-screen-field");
+    } else {
+      const strip = document.querySelector(".walking-matt-strip");
+      const scenery = strip && layer("footer", "theme-scenery");
+      if (scenery) strip.insertBefore(scenery, strip.firstChild);
+    }
   }
+
 
   async function load() {
     applyToggle();
