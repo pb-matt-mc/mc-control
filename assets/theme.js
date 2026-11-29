@@ -92,17 +92,15 @@
   function mount() {
     // Status card: the sprite grid drifting behind it; the older ground line
     // in its own band only when the theme has no grid
+    // One drifting sprite field pinned behind the whole page: solid at the
+    // top (behind the status banner) and bottom (behind the footer), fading
+    // to nothing toward the middle. The page scrolls over it. Replaces the
+    // footer strip's scenery; the walking guy keeps his strip.
     const card = document.querySelector(".status-card");
-    const stage = document.querySelector(".hero-stage");
-    const grid = stage && driftGrid("theme-grid");
-    if (grid) stage.prepend(grid);
-    const ground = card && !grid && layer("hero", "theme-ground");
-    if (ground) { card.appendChild(ground); card.classList.add("has-ground"); }
-    // Bottom of the screen: the same drift, pinned to the viewport and fading
-    // out toward the middle (replaces the footer strip's scenery; the walking
-    // guy keeps his strip). Enough rows to fill half of the tallest screen.
     const cell = (manifest.grid || {}).cell || 48;
-    const field = driftGrid("theme-screen-field", Math.ceil(Math.max(screen.height || 0, innerHeight) / 2 / cell) + 1);
+    const field = driftGrid("theme-screen-field", Math.ceil(Math.max(screen.height || 0, innerHeight) / cell) + 1);
+    const ground = card && !field && layer("hero", "theme-ground");
+    if (ground) { card.appendChild(ground); card.classList.add("has-ground"); }
     if (field) {
       document.body.appendChild(field);
       document.body.classList.add("has-screen-field");

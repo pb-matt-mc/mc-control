@@ -937,31 +937,11 @@ kbd {
 .walking-matt { z-index: 1; }
 .theme-empty-sprite { display: block; width: 40px; height: 40px; margin: 4px 0 8px; image-rendering: pixelated; opacity: 0.85; }
 
-/* Hero stage: an ambient sprite field behind the status card that bleeds
-   into the page gutter on every side, so the card rests on scenery. The
-   card keeps its own panorama and scrim and sits above in its own stacking
-   context. The stage clips the field, so nothing scrolls sideways; on wide
-   screens it reaches past the gutter into the spare margin (--bleed) and
-   fades out at its edges there. */
-.hero-stage {
-  /* spare margin beside the 868px column (vw only, so it means the same in the mask); 16px covers a scrollbar */
-  --bleed: clamp(0px, calc((100vw - 868px) / 2 - var(--gutter) - 16px), 96px);
-  position: relative; isolation: isolate; overflow: hidden;
-  margin: -12px calc(-1 * (var(--gutter) + var(--bleed))) 6px;
-  padding: 12px calc(var(--gutter) + var(--bleed)) calc(var(--gutter) + 6px);
-}
-.hero-stage > .status-card { position: relative; z-index: 1; margin-bottom: 0; }
-.theme-grid {
-  position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
-  opacity: var(--grid-opacity, 0.55);
-  /* fade out at every edge of the stage, so the field dissolves into the page instead of clipping */
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--bleed), #000 calc(100% - var(--bleed)), transparent),
-                      linear-gradient(to bottom, transparent, #000 12px, #000 calc(100% - 16px), transparent);
-  -webkit-mask-composite: source-in;
-          mask-image: linear-gradient(to right, transparent, #000 var(--bleed), #000 calc(100% - var(--bleed)), transparent),
-                      linear-gradient(to bottom, transparent, #000 12px, #000 calc(100% - 16px), transparent);
-          mask-composite: intersect;
-}
+/* Hero stage: just the status card's wrapper now; the sprites drift in the
+   page-wide .theme-screen-field behind everything. */
+.hero-stage { margin-bottom: 20px; }
+.hero-stage > .status-card { margin-bottom: 0; }
+
 /* Two copies of one tile block side by side, drifting -50%: a seamless
    loop. One direction, constant speed, slow enough to leave open all day. */
 .theme-grid-track {
@@ -982,7 +962,6 @@ kbd {
 
 body.no-sprinkles .theme-ground,
 body.no-sprinkles .theme-scenery,
-body.no-sprinkles .theme-grid,
 body.no-sprinkles .theme-empty-sprite { display: none; }
 body.no-sprinkles .status-card.has-ground { padding-bottom: 24px; }
 @media (prefers-reduced-motion: reduce) {
@@ -1221,7 +1200,8 @@ body.no-sprinkles .status-card.has-ground { padding-bottom: 24px; }
   }
   .status-card.has-board .status-hero { grid-area: hero; }
   .status-card.has-board .status-main { grid-area: main; min-width: 0; }
-  .status-card.has-board .leaderboard { grid-area: board; padding-left: 14px; gap: 4px; }
+  .status-card.has-board .leaderboard { grid-area: board; justify-self: end; align-items: flex-end; text-align: right; padding-left: 14px; gap: 4px; }
+  .lb-heads { justify-content: flex-end; }
   .lb-row { grid-template-columns: 18px minmax(0, 1fr) auto; column-gap: 7px; font-size: 0.8rem; }
   .lb-rank { display: none; }                 /* position carries rank */
   .lb-head { width: 18px; height: 18px; }
@@ -1231,7 +1211,7 @@ body.no-sprinkles .status-card.has-ground { padding-bottom: 24px; }
 }
 @media (max-width: 339.98px) {
   .status-card.has-board { grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "main" "board"; }
-  .status-card.has-board .leaderboard { padding-left: 0; padding-top: 10px; border-left: 0; border-top: 1px solid rgba(221, 228, 224, 0.14); }
+  .status-card.has-board .leaderboard { justify-self: stretch; padding-left: 0; padding-top: 10px; border-left: 0; border-top: 1px solid rgba(221, 228, 224, 0.14); }
 }
 
 /* Admin: leaderboard card */
@@ -1252,16 +1232,17 @@ body.no-sprinkles .status-card.has-ground { padding-bottom: 24px; }
 .lb-admin-form #lb-new-match { grid-column: 1 / -1; }
 @media (max-width: 600px) { .lb-admin-form { grid-template-columns: 1fr; } }
 
-/* Bottom of the screen: the drop's sprites drifting along the viewport's
-   bottom edge behind the page, solid at the edge and fading to nothing by
-   the middle of the screen. Cards are opaque, so it shows between them.
+/* Screen field: the drop's sprites drifting behind the whole page, pinned
+   to the viewport, solid at the top and bottom edges and fading to nothing
+   by the middle. Cards are opaque, so it shows between them.
    Replaces the footer strip's scenery; the walking guy keeps his strip. */
 .theme-screen-field {
-  position: fixed; left: 0; right: 0; bottom: 0; height: 50vh; height: 50dvh;
+  position: fixed; inset: 0;
   z-index: 0; overflow: hidden; pointer-events: none;
   opacity: var(--field-opacity, 0.5);
-  -webkit-mask-image: linear-gradient(to top, #000, transparent);
-          mask-image: linear-gradient(to top, #000, transparent);
+  /* solid at the top and bottom edges, gone by the middle */
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent 50%, #000);
+          mask-image: linear-gradient(to bottom, #000, transparent 50%, #000);
 }
 .theme-screen-field .theme-grid-track { position: absolute; left: 0; bottom: 0; }
 body.has-screen-field > header,

@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Minecraft Server Status</title>
   <link rel="icon" type="image/png" id="favicon" href="favicon_off.png">
-  <link rel="stylesheet" href="assets/style.css?v=e4d247e">
+  <link rel="stylesheet" href="assets/style.css?v=60cd5bf">
   <!-- Drop theme: generated per Minecraft drop (backend/mc_api/theme.py). Missing = flat default. -->
-  <link rel="stylesheet" href="theme/theme.css?v=e4d247e">
+  <link rel="stylesheet" href="theme/theme.css?v=60cd5bf">
 </head>
 <body>
 
@@ -167,9 +167,7 @@
 
   <!-- Status card — always visible. The Block IS the status indicator:
        dim & still when off, levitating + spinning while starting, mint + glow when on -->
-  <!-- Hero stage: the drop's sprite grid drifts behind the status card and
-       bleeds into the gutter around it (assets/theme.js). The card itself is
-       unchanged: own panorama, own scrim, its own stacking context above. -->
+  <!-- Status card wrapper (the drop's sprites drift behind the whole page: assets/theme.js) -->
   <div class="hero-stage">
   <div class="status-card theme-bg-hero">
     <div class="status-hero" aria-hidden="true">
@@ -672,7 +670,7 @@
   <a href="admin.html">Admin</a>
 </footer>
 
-<script src="config.js?v=e4d247e"></script>
+<script src="config.js?v=60cd5bf"></script>
 <script>
 function copyAddress() {
   navigator.clipboard.writeText("approved-precipitation.gl.joinmc.link").then(() => {
@@ -832,9 +830,9 @@ async function loadModsTab() {
   }
 }
 </script>
-<script src="assets/app.js?v=e4d247e"></script>
-<script src="assets/chat.js?v=e4d247e"></script>
-<script src="assets/steamdeck.js?v=e4d247e"></script>
-<script src="assets/theme.js?v=e4d247e"></script>
+<script src="assets/app.js?v=60cd5bf"></script>
+<script src="assets/chat.js?v=60cd5bf"></script>
+<script src="assets/steamdeck.js?v=60cd5bf"></script>
+<script src="assets/theme.js?v=60cd5bf"></script>
 </body>
 </html>
