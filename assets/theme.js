@@ -48,13 +48,12 @@
   };
 
   // Hero grid: the drop's sprites tiled behind the status card, drifting
-  // slowly. Layout (cells, tilt, size, opacity) is baked into manifest.grid.
-  // Layers, bottom up: panorama, grid, scrim, content. theme.css supplies the
-  // panorama-only background and the scrim colour for .has-grid; with an
-  // older theme.css the scrim would be missing, so the grid backs out.
-  function heroGrid(card) {
+  // slowly and bleeding into the gutter around it. Layout (cells, tilt,
+  // size, opacity) is baked into manifest.grid. It mounts in .hero-stage,
+  // outside the card, so the card's own scrim never dims it.
+  function heroGrid(stage) {
     const g = manifest.grid;
-    if (!g || !Array.isArray(g.cells) || !g.cells.length || !g.cols) return false;
+    if (!stage || !g || !Array.isArray(g.cells) || !g.cells.length || !g.cols) return false;
     const files = {};
     manifest.sprites.forEach(s => { files[s.name] = "theme/" + s.file; });
     const block = () => {
@@ -86,16 +85,7 @@
     track.className = "theme-grid-track";
     track.append(block(), block());
     grid.appendChild(track);
-    const scrim = document.createElement("div");
-    scrim.className = "theme-grid-scrim";
-    scrim.setAttribute("aria-hidden", "true");
-    card.prepend(grid, scrim);
-    card.classList.add("has-grid");
-    const bg = getComputedStyle(scrim).backgroundColor;
-    if (!bg || bg === "transparent" || bg === "rgba(0, 0, 0, 0)") {   // theme.css predates the grid
-      grid.remove(); scrim.remove(); card.classList.remove("has-grid");
-      return false;
-    }
+    stage.prepend(grid);
     return true;
   }
 
@@ -103,7 +93,7 @@
     // Status card: the drifting sprite grid; the older ground line in its
     // own band at the bottom only when the theme has no grid
     const card = document.querySelector(".status-card");
-    const ground = card && !heroGrid(card) && layer("hero", "theme-ground");
+    const ground = card && !heroGrid(document.querySelector(".hero-stage")) && layer("hero", "theme-ground");
     if (ground) { card.appendChild(ground); card.classList.add("has-ground"); }
     // Footer: scenery in the walking guy's own strip, behind him, on his baseline
     const strip = document.querySelector(".walking-matt-strip");

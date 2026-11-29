@@ -937,18 +937,31 @@ kbd {
 .walking-matt { z-index: 1; }
 .theme-empty-sprite { display: block; width: 40px; height: 40px; margin: 4px 0 8px; image-rendering: pixelated; opacity: 0.85; }
 
-/* Hero grid (assets/theme.js + theme/theme.css). Layer order, bottom up:
-   panorama (the card's own background), sprite grid, scrim, content. The
-   grid never sits above the scrim, so status text keeps today's contrast.
-   theme.css moves the card's scrim onto .theme-grid-scrim in this mode. */
-.status-card.has-grid { overflow: hidden; isolation: isolate; }
-.theme-grid, .theme-grid-scrim {
-  position: absolute; inset: 3px 0 0 0;   /* below the season rail (an inset shadow children would cover) */
-  pointer-events: none;
+/* Hero stage: an ambient sprite field behind the status card that bleeds
+   into the page gutter on every side, so the card rests on scenery. The
+   card keeps its own panorama and scrim and sits above in its own stacking
+   context. The stage clips the field, so nothing scrolls sideways; on wide
+   screens it reaches past the gutter into the spare margin (--bleed) and
+   fades out at its edges there. */
+.hero-stage {
+  /* spare margin beside the 868px column (vw only, so it means the same in the mask); 16px covers a scrollbar */
+  --bleed: clamp(0px, calc((100vw - 868px) / 2 - var(--gutter) - 16px), 96px);
+  position: relative; isolation: isolate; overflow: hidden;
+  margin: -12px calc(-1 * (var(--gutter) + var(--bleed))) 6px;
+  padding: 12px calc(var(--gutter) + var(--bleed)) calc(var(--gutter) + 6px);
 }
-.theme-grid { z-index: 0; overflow: hidden; opacity: var(--grid-opacity, 0.4); }   /* past ~0.6 it competes with the text */
-.theme-grid-scrim { z-index: 0; }
-.status-card.has-grid > :not(.theme-grid):not(.theme-grid-scrim) { position: relative; z-index: 1; }
+.hero-stage > .status-card { position: relative; z-index: 1; margin-bottom: 0; }
+.theme-grid {
+  position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+  opacity: var(--grid-opacity, 0.55);
+  /* fade out at every edge of the stage, so the field dissolves into the page instead of clipping */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--bleed), #000 calc(100% - var(--bleed)), transparent),
+                      linear-gradient(to bottom, transparent, #000 12px, #000 calc(100% - 16px), transparent);
+  -webkit-mask-composite: source-in;
+          mask-image: linear-gradient(to right, transparent, #000 var(--bleed), #000 calc(100% - var(--bleed)), transparent),
+                      linear-gradient(to bottom, transparent, #000 12px, #000 calc(100% - 16px), transparent);
+          mask-composite: intersect;
+}
 /* Two copies of one tile block side by side, drifting -50%: a seamless
    loop. One direction, constant speed, slow enough to leave open all day. */
 .theme-grid-track {
@@ -970,7 +983,7 @@ kbd {
 body.no-sprinkles .theme-ground,
 body.no-sprinkles .theme-scenery,
 body.no-sprinkles .theme-grid,
-body.no-sprinkles .theme-empty-sprite { display: none; }   /* the grid's scrim stays: same contrast either way */
+body.no-sprinkles .theme-empty-sprite { display: none; }
 body.no-sprinkles .status-card.has-ground { padding-bottom: 24px; }
 @media (prefers-reduced-motion: reduce) {
   /* same precedent as the walking strip: decoration goes away entirely */
@@ -1146,3 +1159,73 @@ body.no-sprinkles .status-card.has-ground { padding-bottom: 24px; }
   .stats-table .st-time::after { content: " played"; font-family: var(--font-sans); }
   .stats-table .st-joins::after { content: " joins"; font-family: var(--font-sans); }
 }
+
+/* ── Leaderboard (hero card, right-hand region) ─────────────────────────────
+   Desktop: a column right of the status block behind a hairline. Phones:
+   beside the status mark, in the space that's empty there today, so the
+   status text keeps its full width and the button stays put. Below 340px it
+   drops under the status block. The label is decoration (--season); values
+   aren't interactive, so they're never mint. */
+.leaderboard {
+  align-self: stretch; flex: 0 0 clamp(200px, 30%, 280px); min-width: 0;
+  display: flex; flex-direction: column; justify-content: center; gap: 6px;
+  padding-left: 20px; border-left: 1px solid rgba(221, 228, 224, 0.14);
+}
+.leaderboard[hidden] { display: none; }
+.lb-label {
+  font-family: var(--font-mono); font-size: 11px; font-weight: 500;
+  text-transform: uppercase; letter-spacing: var(--tracking-label, 0.08em);
+  color: var(--season, var(--muted));
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.lb-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.lb-row {
+  display: grid; grid-template-columns: 1.1em 20px minmax(0, 1fr) auto;
+  align-items: center; column-gap: 8px; font-size: 0.86rem; line-height: 1.2;
+}
+.lb-rank { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); text-align: right; }
+.lb-head { width: 20px; height: 20px; border-radius: var(--radius-pixel, 2px); image-rendering: pixelated; }
+.lb-name { color: var(--text-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lb-val { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 600; color: var(--text-strong); white-space: nowrap; }
+.lb-short { display: none; }
+.lb-asof { font-size: 0.7rem; color: var(--muted); opacity: 0.8; }
+.lb-asof:empty { display: none; }
+
+@media (max-width: 600px) {
+  .status-card.has-board {
+    display: grid; grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "hero board" "main main";
+    column-gap: 14px; row-gap: 12px; align-items: center;
+  }
+  .status-card.has-board .status-hero { grid-area: hero; }
+  .status-card.has-board .status-main { grid-area: main; min-width: 0; }
+  .status-card.has-board .leaderboard { grid-area: board; padding-left: 14px; gap: 4px; }
+  .lb-row { grid-template-columns: 18px minmax(0, 1fr) auto; column-gap: 7px; font-size: 0.8rem; }
+  .lb-rank { display: none; }                 /* position carries rank */
+  .lb-head { width: 18px; height: 18px; }
+  .lb-full { display: none; }
+  .lb-short { display: inline; }
+  .lb-label { font-size: 10px; }
+}
+@media (max-width: 339.98px) {
+  .status-card.has-board { grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "main" "board"; }
+  .status-card.has-board .leaderboard { padding-left: 0; padding-top: 10px; border-left: 0; border-top: 1px solid rgba(221, 228, 224, 0.14); }
+}
+
+/* Admin: leaderboard card */
+.lb-admin-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.lb-admin-row select { flex: 1; min-width: 180px; max-width: 360px; }
+.lb-admin-toggle { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; cursor: pointer; }
+.lb-admin-sub { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 14px 0 6px; }
+.lb-admin-meta { font-size: 0.76rem; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+.lb-admin-preview { width: 100%; max-width: 420px; font-size: 0.84rem; }
+.lb-admin-preview td { padding: 3px 6px; }
+.lb-admin-preview td:first-child { width: 2em; color: var(--muted); font-family: var(--font-mono); }
+.lb-admin-preview td:last-child { text-align: right; font-family: var(--font-mono); }
+.lb-admin-metric { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 0.86rem; }
+.lb-admin-metric:last-of-type { border-bottom: 0; }
+.lb-btn-sm { font-size: 0.76rem; padding: 3px 10px; flex-shrink: 0; }
+.lb-tag-drop { border-color: color-mix(in srgb, var(--season, var(--accent)) 60%, var(--border)); color: var(--season, var(--text)); }
+.lb-admin-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0; }
+.lb-admin-form #lb-new-match { grid-column: 1 / -1; }
+@media (max-width: 600px) { .lb-admin-form { grid-template-columns: 1fr; } }

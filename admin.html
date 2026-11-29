@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MC Admin</title>
   <link rel="icon" type="image/png" href="favicon-block.png">
-  <link rel="stylesheet" href="assets/style.css?v=d48a0fa">
-  <link rel="stylesheet" href="theme/theme.css?v=d48a0fa">
+  <link rel="stylesheet" href="assets/style.css?v=968b5a7">
+  <link rel="stylesheet" href="theme/theme.css?v=968b5a7">
 </head>
 <body>
 
@@ -86,6 +86,14 @@
           <button class="btn btn-secondary" id="btn-cmd">Run</button>
         </div>
         <pre id="cmd-output" class="console-output" style="display:none"></pre>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <h3>Leaderboard</h3>
+        <p class="card-note">One metric at a time: the top three show in the website's status card, and every
+          player's value shows beside their name in the in-game tab list. It changes only when you change it.
+          Minecraft writes stats every few minutes and on logout, so it trails live play a little.</p>
+        <div id="lb-admin"><span class="spinner"></span></div>
       </div>
 
       <div class="card" style="margin-bottom:16px">
@@ -390,7 +398,7 @@
   </div><!-- /admin-content -->
 </main>
 
-<script src="config.js?v=d48a0fa"></script>
-<script src="assets/admin.js?v=d48a0fa"></script>
+<script src="config.js?v=968b5a7"></script>
+<script src="assets/admin.js?v=968b5a7"></script>
 </body>
 </html>

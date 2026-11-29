@@ -387,6 +387,114 @@ setInterval(() => {
   }
 }, 1000);
 
+// ── Leaderboard (Control tab) ────────────────────────────────────────────────
+
+let _lb = null;
+
+function _lbTag(m) {
+  if (m.source === "drop") return `<span class="chan-badge lb-tag-drop" title="Suggested by the ${escHtml(m.drop || "")} drop">new this drop</span>`;
+  if (m.source === "admin") return `<span class="chan-badge">custom</span>`;
+  return "";
+}
+
+function _lbMatchText(m) {
+  if (m.match === "all") return "all";
+  return m.match.map(p => p.replace(/^minecraft:/, "")).join(", ");
+}
+
+function renderLeaderboardAdmin() {
+  const el = document.getElementById("lb-admin");
+  if (!el || !_lb) return;
+  const d = _lb;
+  const opt = m => `<option value="${escHtml(m.id)}"${m.id === d.active ? " selected" : ""}>${escHtml(m.name)}${m.source === "drop" ? " · new this drop" : ""}</option>`;
+  const preview = d.preview.length
+    ? `<table class="lb-admin-preview"><tbody>${d.preview.map((r, i) => `<tr><td>${i + 1}</td><td>${escHtml(r.name)}</td><td>${escHtml(r.display)}</td></tr>`).join("")}</tbody></table>`
+    : `<div class="card-note" style="margin:6px 0 0">Nobody has a score for this metric yet${d.stats_dir ? "" : " (no stats folder found in the world)"}. The website hides the board until someone does.</div>`;
+  const asOf = d.as_of ? `Stats as of ${new Date(d.as_of * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} · ${d.players} player${d.players === 1 ? "" : "s"}` : "";
+  const sugg = d.suggestions.length ? `
+    <div class="lb-admin-sub">Suggested by this drop</div>
+    ${d.suggestions.map((s, i) => `<div class="lb-admin-metric">
+        <div><strong>${escHtml(s.name)}</strong> <span class="chan-badge lb-tag-drop">new this drop</span>
+          <div class="lb-admin-meta">${escHtml(s.category.replace("minecraft:", ""))} · ${escHtml(_lbMatchText(s))}</div></div>
+        <button class="btn btn-secondary lb-btn-sm" data-lb-suggest="${i}">Add</button></div>`).join("")}` : "";
+  el.innerHTML = `
+    <div class="lb-admin-row">
+      <label class="lb-admin-toggle"><input type="checkbox" id="lb-visible"${d.visible ? " checked" : ""}> Show on the website and in game</label>
+    </div>
+    <div class="lb-admin-row">
+      <label for="lb-metric" class="lb-admin-sub" style="margin:0">Showing</label>
+      <select id="lb-metric">${d.metrics.map(opt).join("")}</select>
+    </div>
+    ${preview}
+    <div class="lb-admin-meta" style="margin-top:6px">${asOf}</div>
+    ${sugg}
+    <details class="admin-create" style="margin-top:12px">
+      <summary>Metrics (${d.metrics.length})</summary>
+      ${d.metrics.map(m => `<div class="lb-admin-metric">
+          <div><strong>${escHtml(m.name)}</strong> ${_lbTag(m)}
+            <div class="lb-admin-meta">${escHtml(m.category.replace("minecraft:", ""))} · ${escHtml(_lbMatchText(m))}${m.format === "distance" ? " · shown as distance" : ""}</div></div>
+          <button class="btn btn-secondary lb-btn-sm" data-lb-del="${escHtml(m.id)}" title="Remove this metric">✕</button></div>`).join("")}
+      <div class="lb-admin-sub">Add a metric</div>
+      <div class="lb-admin-form">
+        <input type="text" id="lb-new-name" placeholder="Name, e.g. Copper mined" maxlength="40">
+        <select id="lb-new-cat">${d.categories.map(c => `<option value="${escHtml(c)}">${escHtml(c.replace("minecraft:", ""))}</option>`).join("")}</select>
+        <input type="text" id="lb-new-match" placeholder="ids or globs, comma separated (copper_ore, *_copper_ore) or all">
+        <select id="lb-new-fmt"><option value="count">Count</option><option value="distance">Distance (cm → m/km)</option></select>
+        <button class="btn btn-secondary" id="lb-new-add">Add metric</button>
+      </div>
+      <div class="lb-admin-meta">Category is the stats section (mined, killed, picked_up, crafted, used, custom…). In game the scoreboard is called <code>${escHtml(d.objective)}</code>.</div>
+    </details>`;
+
+  document.getElementById("lb-visible").addEventListener("change", e => _lbPatch({ visible: e.target.checked }));
+  document.getElementById("lb-metric").addEventListener("change", e => _lbPatch({ active: e.target.value }));
+  el.querySelectorAll("[data-lb-del]").forEach(b => b.addEventListener("click", async () => {
+    const m = d.metrics.find(x => x.id === b.dataset.lbDel);
+    if (!confirm(`Remove the metric "${m ? m.name : b.dataset.lbDel}"?`)) return;
+    try { _lb = await apiJSON(`/api/admin/leaderboard/metrics/${encodeURIComponent(b.dataset.lbDel)}`, { method: "DELETE" }); renderLeaderboardAdmin(); }
+    catch (e) { showAlert("control-alert", `Couldn't remove: ${e.message}`, "err"); }
+  }));
+  el.querySelectorAll("[data-lb-suggest]").forEach(b => b.addEventListener("click", () => _lbAdd(d.suggestions[+b.dataset.lbSuggest])));
+  document.getElementById("lb-new-add").addEventListener("click", () => _lbAdd({
+    name: document.getElementById("lb-new-name").value,
+    category: document.getElementById("lb-new-cat").value,
+    match: document.getElementById("lb-new-match").value || "all",
+    format: document.getElementById("lb-new-fmt").value,
+  }, true));
+}
+
+async function _lbPatch(body) {
+  try {
+    _lb = await apiJSON("/api/admin/leaderboard", { method: "PATCH", body: JSON.stringify(body) });
+    renderLeaderboardAdmin();
+    showAlert("control-alert", "visible" in body ? (body.visible ? "Leaderboard shown" : "Leaderboard hidden") : "Leaderboard metric changed", "ok");
+  } catch (e) {
+    showAlert("control-alert", `Leaderboard: ${e.message}`, "err");
+    loadLeaderboardAdmin();
+  }
+}
+
+async function _lbAdd(metric, keepOpen) {
+  try {
+    _lb = await apiJSON("/api/admin/leaderboard/metrics", { method: "POST", body: JSON.stringify(metric) });
+    renderLeaderboardAdmin();
+    if (keepOpen) document.querySelector("#lb-admin details")?.setAttribute("open", "");
+    showAlert("control-alert", `Added "${metric.name}". Pick it under Showing to put it on the board.`, "ok");
+  } catch (e) {
+    showAlert("control-alert", `Couldn't add metric: ${e.message}`, "err");
+  }
+}
+
+async function loadLeaderboardAdmin() {
+  const el = document.getElementById("lb-admin");
+  if (!el) return;
+  try {
+    _lb = await apiJSON("/api/admin/leaderboard");
+    renderLeaderboardAdmin();
+  } catch (e) {
+    el.innerHTML = `<span style="color:var(--muted)">Leaderboard unavailable: ${escHtml(e.message)}</span>`;
+  }
+}
+
 // ── Theme (Config tab, read-only) ────────────────────────────────────────────
 
 async function loadThemeInfo() {
@@ -440,6 +548,7 @@ async function toggleLock() {
 
 function setupControlTab() {
   const spinner = document.getElementById("control-spinner");
+  loadLeaderboardAdmin();
 
   async function serverAction(path, label) {
     spinner.style.display = "";

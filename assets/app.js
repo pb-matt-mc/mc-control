@@ -382,6 +382,46 @@ function hideStatsArchive() {
   loadStats();
 }
 
+// ── Leaderboard (hero card) ───────────────────────────────────────────────────
+// The admin's chosen metric, top three. Stats files flush every few minutes,
+// so this polls slowly and says "as of" when. Any failure hides it: no
+// empty frame.
+
+function _lbAsOf(ts) {
+  if (!ts) return "";
+  const d = new Date(ts * 1000);
+  const sameDay = d.toDateString() === new Date().toDateString();
+  return "as of " + (sameDay
+    ? d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+    : d.toLocaleDateString([], { month: "short", day: "numeric" }));
+}
+
+async function loadLeaderboard() {
+  const box = document.getElementById("leaderboard");
+  if (!box) return;
+  const hide = () => { box.hidden = true; document.querySelector(".status-card")?.classList.remove("has-board"); };
+  try {
+    const r = await fetch(`${API_BASE}/api/leaderboard`);
+    if (!r.ok) return hide();
+    const d = await r.json();
+    if (!d.visible || !Array.isArray(d.rows) || !d.rows.length) return hide();
+    document.getElementById("lb-label").textContent = d.metric.name;
+    document.getElementById("lb-rows").innerHTML = d.rows.map((p, i) => `
+      <li class="lb-row">
+        <span class="lb-rank">${i + 1}</span>
+        <img class="lb-head" src="https://mc-heads.net/avatar/${encodeURIComponent(p.name)}/22" alt="" width="20" height="20"
+             onerror="this.style.visibility='hidden'">
+        <span class="lb-name" title="${escHtml(p.name)}">${escHtml(p.name)}</span>
+        <span class="lb-val" title="${escHtml(p.display)}"><span class="lb-full">${escHtml(p.display)}</span><span class="lb-short">${escHtml(p.short)}</span></span>
+      </li>`).join("");
+    document.getElementById("lb-asof").textContent = _lbAsOf(d.as_of);
+    box.hidden = false;
+    document.querySelector(".status-card")?.classList.add("has-board");
+  } catch (e) {
+    hide();
+  }
+}
+
 // ── Client-mod update detection ───────────────────────────────────────────────
 
 let _modsSig = null;
@@ -473,8 +513,10 @@ document.addEventListener("DOMContentLoaded", () => {
   fetchStatus();
   fetchTimer();
   loadStats();
+  loadLeaderboard();
   checkModUpdates();
   setInterval(loadStats, 120000); // playtime moves slowly — 2 min is plenty
+  setInterval(loadLeaderboard, 60000); // the server recomputes it once a minute
   _setStatusPollInterval(5000);
   _setConnMode(false);
   _startDashboardSSE();
