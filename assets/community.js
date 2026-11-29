@@ -42,9 +42,11 @@ async function loadCommunityPolls() {
     if (!r.ok) throw new Error(r.status);
     const polls = await r.json();
     if (!polls.length) {
-      el.innerHTML = `<span style="color:var(--muted)">No ongoing polls.</span>`;
+      el.innerHTML = (window.themeEmptySprite ? themeEmptySprite() : "") + `<span style="color:var(--muted)">No ongoing polls.</span>`;
+      el.dataset.empty = "1";
       return;
     }
+    delete el.dataset.empty;
     el.innerHTML = polls.map(p => _renderPoll(p)).join("");
     // Attach vote listeners
     el.querySelectorAll(".poll-vote-btn").forEach(btn => {
@@ -139,9 +141,11 @@ async function loadCommunityUpdates() {
     if (!r.ok) throw new Error(r.status);
     const updates = await r.json();
     if (!updates.length) {
-      el.innerHTML = `<span style="color:var(--muted)">No updates yet.</span>`;
+      el.innerHTML = (window.themeEmptySprite ? themeEmptySprite() : "") + `<span style="color:var(--muted)">No updates yet.</span>`;
+      el.dataset.empty = "1";
       return;
     }
+    delete el.dataset.empty;
     el.innerHTML = updates.map(u => _renderUpdate(u)).join("");
   } catch (e) {
     el.innerHTML = `<span style="color:var(--red)">Failed to load updates: ${escHtml(e.message)}</span>`;

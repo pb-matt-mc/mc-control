@@ -1,0 +1,322 @@
+{
+  "css": {
+    "--season": "#7aa1f5",
+    "--theme-card-pos": "77.26% 27.59%",
+    "--theme-card-scrim": "0.695",
+    "--theme-card-size": "150.37% auto",
+    "--theme-empty-pos": "63.62% 65.82%",
+    "--theme-empty-scrim": "0.673",
+    "--theme-empty-size": "236.49% auto",
+    "--theme-footer-pos": "57.87% 38.27%",
+    "--theme-footer-scrim": "0.2",
+    "--theme-footer-size": "121.04% auto",
+    "--theme-header-pos": "60.36% 4.55%",
+    "--theme-header-scrim": "0.2",
+    "--theme-header-size": "459.19% auto",
+    "--theme-hero-pos": "32.69% 14.10%",
+    "--theme-hero-scrim": "0.681",
+    "--theme-hero-size": "117.97% auto",
+    "--theme-icon-pos": "32.17% 63.90%",
+    "--theme-icon-scrim": "0.2",
+    "--theme-icon-size": "667.10% auto",
+    "--theme-strip": "url(theme/strip-2048.webp)",
+    "--theme-strip-small": "url(theme/strip-1024.webp)"
+  },
+  "drop": {
+    "features": [
+      "Dappled-Forest",
+      "Abandoned-Camp",
+      "Poplar-Tree",
+      "Red-Shrub",
+      "Shelf-Mushroom",
+      "Abandonded-Camp",
+      "Cushions",
+      "Straw-Bed",
+      "Concrete",
+      "Wool",
+      "Maps",
+      "Realms-Offer"
+    ],
+    "matched": [
+      {
+        "feature": "Abandoned-Camp",
+        "phrase": "abandoned_camp",
+        "textures": 2
+      },
+      {
+        "feature": "Poplar-Tree",
+        "phrase": "poplar",
+        "textures": 36
+      },
+      {
+        "feature": "Red-Shrub",
+        "phrase": "red_shrub",
+        "textures": 1
+      },
+      {
+        "feature": "Shelf-Mushroom",
+        "phrase": "shelf_mushroom",
+        "textures": 3
+      },
+      {
+        "feature": "Cushions",
+        "phrase": "cushion",
+        "textures": 32
+      },
+      {
+        "feature": "Straw-Bed",
+        "phrase": "straw_bed",
+        "textures": 2
+      },
+      {
+        "feature": "Maps",
+        "phrase": "map",
+        "textures": 16
+      }
+    ],
+    "name": "Wilderness Bound",
+    "page": "https://www.minecraft.net/en-us/updates/wilderness-bound-drop"
+  },
+  "icons": {
+    "128": "icon-128.png",
+    "34": "icon-34.png",
+    "512": "icon-512.png",
+    "64": "icon-64.png",
+    "68": "icon-68.png",
+    "subject": "abandoned_camp_map"
+  },
+  "new_textures": 128,
+  "schema": 1,
+  "season": {
+    "hex": "#7aa1f5",
+    "hue": 221.2,
+    "rgb": [
+      122,
+      161,
+      245
+    ],
+    "skipped": [
+      {
+        "delta_e": {
+          "amber": 27.8,
+          "red": 27.1
+        },
+        "hex": "#f57f36"
+      }
+    ],
+    "source": "panorama"
+  },
+  "sprites": [
+    {
+      "family": "*_map",
+      "feature": "Abandoned-Camp",
+      "file": "sprites/abandoned_camp_map.png",
+      "name": "abandoned_camp_map",
+      "source": "item/abandoned_camp_map.png"
+    },
+    {
+      "family": "wood:poplar",
+      "feature": "Poplar-Tree",
+      "file": "sprites/poplar_sapling.png",
+      "name": "poplar_sapling",
+      "source": "block/poplar_sapling.png"
+    },
+    {
+      "family": "shrub",
+      "feature": "Red-Shrub",
+      "file": "sprites/red_shrub.png",
+      "name": "red_shrub",
+      "source": "block/red_shrub.png"
+    },
+    {
+      "family": "*_cushion",
+      "feature": "Cushions",
+      "file": "sprites/purple_cushion.png",
+      "name": "purple_cushion",
+      "source": "item/purple_cushion.png"
+    }
+  ],
+  "strip": {
+    "1024": "strip-1024.webp",
+    "2048": "strip-2048.webp",
+    "aspect": 4,
+    "bytes": {
+      "1024": 52318,
+      "2048": 161962
+    }
+  },
+  "stylesheet": "theme.css",
+  "surfaces": {
+    "card": {
+      "aspect": 3.0,
+      "background_position": "77.26% 27.59%",
+      "background_size": "150.37% auto",
+      "crop": [
+        530,
+        16,
+        1362,
+        454
+      ],
+      "gate": {
+        "candidate": 0,
+        "mean_luminance": 0.169,
+        "passed": true,
+        "std": 0.173
+      },
+      "scrim": 0.695
+    },
+    "empty": {
+      "aspect": 2.0,
+      "background_position": "63.62% 65.82%",
+      "background_size": "236.49% auto",
+      "crop": [
+        752,
+        52,
+        866,
+        433
+      ],
+      "gate": {
+        "candidate": 0,
+        "mean_luminance": 0.117,
+        "passed": true,
+        "std": 0.132
+      },
+      "scrim": 0.673
+    },
+    "footer": {
+      "aspect": 12.0,
+      "background_position": "57.87% 38.27%",
+      "background_size": "121.04% auto",
+      "crop": [
+        206,
+        142,
+        1692,
+        141
+      ],
+      "gate": {
+        "candidate": 0,
+        "mean_luminance": 0.177,
+        "passed": true,
+        "std": 0.193
+      },
+      "scrim": 0.2
+    },
+    "header": {
+      "aspect": 1.0,
+      "background_position": "60.36% 4.55%",
+      "background_size": "459.19% auto",
+      "crop": [
+        967,
+        3,
+        446,
+        446
+      ],
+      "gate": {
+        "candidate": 0,
+        "mean_luminance": 0.08,
+        "passed": true,
+        "std": 0.107
+      },
+      "scrim": 0.2
+    },
+    "hero": {
+      "aspect": 4.0,
+      "background_position": "32.69% 14.10%",
+      "background_size": "117.97% auto",
+      "crop": [
+        102,
+        11,
+        1736,
+        434
+      ],
+      "gate": {
+        "candidate": 0,
+        "mean_luminance": 0.135,
+        "passed": true,
+        "std": 0.151
+      },
+      "scrim": 0.681
+    },
+    "icon": {
+      "aspect": 1.0,
+      "background_position": "32.17% 63.90%",
+      "background_size": "667.10% auto",
+      "crop": [
+        560,
+        131,
+        307,
+        307
+      ],
+      "gate": {
+        "candidate": 0,
+        "mean_luminance": 0.153,
+        "passed": true,
+        "std": 0.155
+      },
+      "scrim": 0.2
+    }
+  },
+  "version": "26.3",
+  "zones": {
+    "empty": [
+      {
+        "flip": false,
+        "opacity": 0.87,
+        "sprite": "abandoned_camp_map",
+        "x_pct": 50.0
+      }
+    ],
+    "footer": [
+      {
+        "flip": false,
+        "opacity": 0.82,
+        "sprite": "purple_cushion",
+        "x_pct": 7.18
+      },
+      {
+        "flip": true,
+        "opacity": 0.81,
+        "sprite": "abandoned_camp_map",
+        "x_pct": 30.29
+      },
+      {
+        "flip": true,
+        "opacity": 0.62,
+        "sprite": "poplar_sapling",
+        "x_pct": 66.76
+      },
+      {
+        "flip": true,
+        "opacity": 0.65,
+        "sprite": "red_shrub",
+        "x_pct": 87.53
+      }
+    ],
+    "hero": [
+      {
+        "flip": false,
+        "opacity": 0.59,
+        "sprite": "purple_cushion",
+        "x_pct": 8.71
+      },
+      {
+        "flip": true,
+        "opacity": 0.87,
+        "sprite": "abandoned_camp_map",
+        "x_pct": 32.65
+      },
+      {
+        "flip": false,
+        "opacity": 0.63,
+        "sprite": "red_shrub",
+        "x_pct": 63.41
+      },
+      {
+        "flip": false,
+        "opacity": 0.6,
+        "sprite": "poplar_sapling",
+        "x_pct": 94.94
+      }
+    ]
+  }
+}

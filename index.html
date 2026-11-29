@@ -6,6 +6,8 @@
   <title>Minecraft Server Status</title>
   <link rel="icon" type="image/png" id="favicon" href="favicon_off.png">
   <link rel="stylesheet" href="assets/style.css">
+  <!-- Drop theme: generated per Minecraft drop (backend/mc_api/theme.py). Missing = flat default. -->
+  <link rel="stylesheet" href="theme/theme.css">
 </head>
 <body>
 
@@ -133,7 +135,15 @@
 
 <header>
   <div>
-    <h1><img src="brand-mark.svg" id="header-brand-mark" class="brand-mark off" width="34" height="34" alt=""> Minecraft Server</h1>
+    <div class="header-title-row">
+      <h1><img src="theme/icon-34.png" srcset="theme/icon-34.png 1x, theme/icon-68.png 2x" id="header-brand-mark"
+               class="brand-mark theme-mark" width="34" height="34" alt=""
+               onerror="this.onerror=null;this.removeAttribute('srcset');this.classList.remove('theme-mark');this.src='brand-mark.svg'"> Minecraft Server</h1>
+      <!-- Live status lives here now: the mark is the drop's art, so it can't double as a light -->
+      <span id="header-status" class="status-pill unknown" role="status">
+        <span class="status-dot unknown" aria-hidden="true"></span><span class="status-pill-label">Checking…</span>
+      </span>
+    </div>
     <div class="subtitle">
       approved-precipitation.gl.joinmc.link · port 25565
       <button class="btn-copy" onclick="copyAddress()" title="Copy server address">⧉</button>
@@ -153,7 +163,7 @@
 
   <!-- Status card — always visible. The Block IS the status indicator:
        dim & still when off, levitating + spinning while starting, mint + glow when on -->
-  <div class="status-card">
+  <div class="status-card theme-bg-hero">
     <div class="status-hero" aria-hidden="true">
       <div class="status-hero-lev"><div class="status-hero-spin">
         <svg class="status-hero-mark" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
@@ -513,6 +523,17 @@
           to get your personal Steam Deck pack: a one-step installer, your own Steam library art, and Prism setup.
         </div>
         <div id="deck-body" style="display:none"></div>
+      </div>
+    </details>
+
+    <!-- Display -->
+    <details class="settings-section" id="sec-display" open>
+      <summary>🎨 Display</summary>
+      <div class="settings-section-body">
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer">
+          <input type="checkbox" id="theme-sprinkles-toggle" checked>
+          <span>Drop decorations <span style="color:var(--muted);font-size:0.85rem">(sprites from the current Minecraft drop, on the status card, in the footer and in empty lists)</span></span>
+        </label>
       </div>
     </details>
 
@@ -909,5 +930,6 @@ async function loadModsTab() {
 <script src="assets/announcements.js"></script>
 <script src="assets/community.js"></script>
 <script src="assets/steamdeck.js"></script>
+<script src="assets/theme.js"></script>
 </body>
 </html>

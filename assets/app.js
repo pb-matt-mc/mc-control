@@ -45,9 +45,9 @@ function updateStatus(d) {
   document.querySelector(".status-card")?.classList.remove("is-on", "is-starting", "is-off");
   document.querySelector(".status-card")?.classList.add("is-" + state);
 
-  // Brand heart: the Block marks (header + status hero) track the live status
-  const mark = document.getElementById("header-brand-mark");
-  if (mark) mark.className = "brand-mark " + (state === "on" ? "" : state === "starting" ? "starting" : "off");
+  // Header status pill: a dot plus words, so status never relies on colour
+  // alone. (The header mark is the drop's art now, not a status light.)
+  setHeaderStatus(state, state === "on" ? "Online" : state === "starting" ? "Starting…" : "Offline");
   label.textContent = state === "on" ? "ON" : state === "starting" ? "Starting…" : "OFF";
   meta.textContent = state === "on"
     ? `${d.players_online} online · up ${fmt_uptime(d.uptime_seconds)} · port open`
@@ -74,6 +74,7 @@ function updateStatus(d) {
 
   if (playerList) {
     playerList.innerHTML = "";
+    delete playerList.dataset.empty;
     const names = d.names && d.names.length > 0 ? d.names : [];
     if (names.length > 0) {
       names.forEach(name => {
@@ -87,7 +88,8 @@ function updateStatus(d) {
         playerList.appendChild(tag);
       });
     } else if (d.running) {
-      playerList.innerHTML = "<span style='color:var(--muted)'>No players online</span>";
+      playerList.innerHTML = (window.themeEmptySprite ? themeEmptySprite() : "") + "<span style='color:var(--muted)'>No players online</span>";
+      playerList.dataset.empty = "1";   // theme.js adds the sprite if it loads later
     }
   }
 
@@ -121,7 +123,16 @@ function updateStatus(d) {
   }
 }
 
+function setHeaderStatus(state, text) {
+  const pill = document.getElementById("header-status");
+  if (!pill) return;
+  pill.className = "status-pill " + state;
+  pill.querySelector(".status-dot").className = "status-dot " + state;
+  pill.querySelector(".status-pill-label").textContent = text;
+}
+
 function setStatusUnknown() {
+  setHeaderStatus("unknown", "Unknown");
   const dot = document.getElementById("status-dot");
   const label = document.getElementById("status-label");
   const meta = document.getElementById("status-meta");
