@@ -441,11 +441,13 @@ function initChatTab() {
         <div class="chat-readonly-note" id="chat-readonly-note" style="display:none">
           Read-only: server news, version upgrades, mod changes and admin updates.
         </div>
+        <div id="poll-maker-slot"></div>
         <div id="chat-compose" style="display:flex;gap:8px;margin-top:8px">
           <input type="text" id="chat-input"
             placeholder="${chatToken ? "Message #general" : "Log in to chat"}"
             style="flex:1" maxlength="500" autocomplete="off"
             ${chatToken ? "" : "readonly"}>
+          ${chatToken && !_isRestricted() ? `<button class="btn btn-secondary chat-poll-btn" id="chat-poll-btn" title="Make a poll (shows on Discord too)">📊</button>` : ""}
           <button class="btn btn-primary" id="chat-send-btn">
             ${chatToken ? "Send" : "Log in"}
           </button>
@@ -465,6 +467,7 @@ function initChatTab() {
     sendBtn.addEventListener("click", sendMessage);
     input.addEventListener("keydown", e => { if (e.key === "Enter") sendMessage(); });
     document.getElementById("btn-new-dm")?.addEventListener("click", _showNewDmPicker);
+    document.getElementById("chat-poll-btn")?.addEventListener("click", togglePollMaker);
   } else {
     sendBtn.addEventListener("click", openLoginModal);
     input.addEventListener("click",   openLoginModal);
@@ -480,7 +483,10 @@ function initChatTab() {
 function _startChatSSE() {
   if (!window.EventSource) return;
   if (_chatSSE) { _chatSSE.close(); _chatSSE = null; }
-  _chatSSE = new EventSource(`${API_BASE}/api/events?channels=chat,chat_delete,chat_edit`);
+  _chatSSE = new EventSource(`${API_BASE}/api/events?channels=chat,chat_delete,chat_edit,poll`);
+  _chatSSE.addEventListener("poll", e => {
+    try { _pollUpdated(JSON.parse(e.data)); } catch (err) { /* ignore bad JSON */ }
+  });
   const _onPrivate = () => currentChannel.startsWith("dm");   // dm: and dm-admin:
   _chatSSE.addEventListener("chat", e => {
     try {
@@ -588,6 +594,10 @@ function switchChannel(channelId) {
   const compose = document.getElementById("chat-compose");
   const note = document.getElementById("chat-readonly-note");
   if (compose) compose.style.display = readOnly ? "none" : "flex";
+  // Player polls live in #general only
+  const pollBtn = document.getElementById("chat-poll-btn");
+  if (pollBtn) pollBtn.style.display = channelId === "general" ? "" : "none";
+  if (channelId !== "general") document.getElementById("poll-maker")?.remove();
   if (note) note.style.display = readOnly ? "" : "none";
 
   // Clear and reload messages
@@ -776,6 +786,7 @@ function _buildDiscordMsgEl(m) {
 }
 
 function buildMsgEl(m) {
+  if (m.kind === "poll") return _buildPollCard(m);
   if (m.source === "discord") return _buildDiscordMsgEl(m);
   const div = document.createElement("div");
 
@@ -1285,4 +1296,149 @@ function openAnnouncements() {
   currentChannel = "announcements";
   document.querySelector('.tab-btn[data-tab="chat"]')?.click();
   switchChannel("announcements");
+}
+
+
+// ── Polls in chat (one shared tally with Discord) ────────────────────────────
+
+const _pollCache = {};          // poll id -> latest poll JSON
+const _myVotes = {};            // poll id -> option index this browser's user picked
+
+function _buildPollCard(m) {
+  const div = document.createElement("div");
+  div.className = "chat-msg chat-poll-msg";
+  div.dataset.pollId = m.poll_id;
+  div.innerHTML = `<div class="poll-card"><div class="poll-q">🗳 ${escHtml(m.text.replace(/^🗳 Poll: /, ""))}</div><div class="poll-loading">Loading poll…</div></div>`;
+  if (_pollCache[m.poll_id]) _renderPollCard(div, _pollCache[m.poll_id]);
+  _fetchPoll(m.poll_id);
+  return div;
+}
+
+async function _fetchPoll(id) {
+  try {
+    const r = await fetch(`${API_BASE}/api/community/polls/${encodeURIComponent(id)}`,
+      { headers: chatToken ? { "X-Chat-Token": chatToken } : {} });
+    if (r.status === 404) {
+      document.querySelectorAll(`.chat-poll-msg[data-poll-id="${id}"]`).forEach(el => el.remove());
+      return;
+    }
+    if (!r.ok) return;
+    const p = await r.json();
+    if (p.voted_option !== null && p.voted_option !== undefined) _myVotes[id] = p.voted_option;
+    _pollUpdated(p);
+  } catch (e) { /* offline: card keeps its last state */ }
+}
+
+function _pollUpdated(p) {
+  _pollCache[p.id] = p;
+  document.querySelectorAll(`.chat-poll-msg[data-poll-id="${p.id}"]`).forEach(el => _renderPollCard(el, p));
+}
+
+function _renderPollCard(el, p) {
+  const total = p.total_votes || 0;
+  const mine = _myVotes[p.id];
+  const canVote = p.active && chatToken && !_isRestricted();
+  const isAdmin = typeof chatRole !== "undefined" && chatRole === "admin";
+  const canClose = p.active && chatToken && (isAdmin || (p.creator && p.creator === (chatUser || "").toLowerCase()));
+  const lead = Math.max(0, ...p.options.map((_, i) => (p.votes[i] || {}).count || 0));
+  const rows = p.options.map((opt, i) => {
+    const n = (p.votes[i] || {}).count || 0;
+    const pct = total ? Math.round(100 * n / total) : 0;
+    const cls = ["poll-opt", mine === i ? "mine" : "", !p.active && n === lead && n > 0 ? "winner" : ""].join(" ");
+    return `<button class="${cls}" data-idx="${i}" ${canVote ? "" : "disabled"}>
+        <span class="poll-fill" style="width:${pct}%"></span>
+        <span class="poll-label">${mine === i ? "✓ " : ""}${escHtml(opt)}</span>
+        <span class="poll-num">${n} · ${pct}%</span>
+      </button>`;
+  }).join("");
+  const hint = !p.active ? "Closed: final results"
+    : !chatToken ? `<a href="javascript:void(0)" onclick="openLoginModal()">Log in</a> to vote`
+    : _isRestricted() ? "Link a Minecraft account to vote"
+    : "Vote here or on Discord: one vote each, change it any time";
+  el.innerHTML = `
+    <div class="poll-card ${p.active ? "" : "closed"}">
+      <div class="poll-q">${p.active ? "🗳" : "🔒"} ${escHtml(p.question)}</div>
+      <div class="poll-opts">${rows}</div>
+      <div class="poll-foot">
+        <span>${escHtml(p.created_by || "Admin")} · ${total} vote${total === 1 ? "" : "s"} · ${hint}</span>
+        ${canClose ? `<button class="poll-close" title="End the poll">Close poll</button>` : ""}
+      </div>
+    </div>`;
+  el.querySelectorAll(".poll-opt:not([disabled])").forEach(b =>
+    b.addEventListener("click", () => _votePoll(p.id, +b.dataset.idx)));
+  el.querySelector(".poll-close")?.addEventListener("click", () => _closePoll(p.id));
+}
+
+async function _votePoll(id, idx) {
+  try {
+    const r = await fetch(`${API_BASE}/api/community/polls/${encodeURIComponent(id)}/vote`, {
+      method: "POST", headers: { "Content-Type": "application/json", "X-Chat-Token": chatToken },
+      body: JSON.stringify({ option_index: idx }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { alert(d.detail || "Vote failed"); return; }
+    _myVotes[id] = idx;
+    _pollUpdated(d);
+  } catch (e) { alert("Vote failed: " + e.message); }
+}
+
+async function _closePoll(id) {
+  if (!confirm("Close this poll? Voting ends here and on Discord.")) return;
+  const r = await fetch(`${API_BASE}/api/community/polls/${encodeURIComponent(id)}/close`, {
+    method: "POST", headers: { "X-Chat-Token": chatToken } });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { alert(d.detail || "Couldn't close the poll"); return; }
+  _pollUpdated(d);
+}
+
+function togglePollMaker() {
+  const existing = document.getElementById("poll-maker");
+  if (existing) { existing.remove(); return; }
+  const slot = document.getElementById("poll-maker-slot");
+  if (!slot) return;
+  const box = document.createElement("div");
+  box.id = "poll-maker";
+  box.className = "poll-maker";
+  box.innerHTML = `
+    <div class="poll-maker-head"><strong>New poll</strong><span>Posts in #general here and on Discord</span></div>
+    <input type="text" id="pm-question" maxlength="300" placeholder="Ask a question…">
+    <div id="pm-options"></div>
+    <div class="poll-maker-actions">
+      <button class="btn btn-secondary" id="pm-add">+ Option</button>
+      <span class="poll-maker-err" id="pm-err"></span>
+      <button class="btn btn-secondary" id="pm-cancel">Cancel</button>
+      <button class="btn btn-primary" id="pm-post">Post poll</button>
+    </div>`;
+  slot.appendChild(box);
+  const opts = box.querySelector("#pm-options");
+  const addOpt = () => {
+    if (opts.children.length >= 8) return;
+    const i = document.createElement("input");
+    i.type = "text"; i.maxLength = 100; i.className = "pm-opt";
+    i.placeholder = `Option ${opts.children.length + 1}`;
+    opts.appendChild(i);
+    box.querySelector("#pm-add").disabled = opts.children.length >= 8;
+    return i;
+  };
+  addOpt(); addOpt();
+  box.querySelector("#pm-add").onclick = () => addOpt()?.focus();
+  box.querySelector("#pm-cancel").onclick = () => box.remove();
+  box.querySelector("#pm-post").onclick = async () => {
+    const err = box.querySelector("#pm-err");
+    const question = box.querySelector("#pm-question").value.trim();
+    const options = [...opts.querySelectorAll(".pm-opt")].map(i => i.value.trim()).filter(Boolean);
+    if (!question) { err.textContent = "Add a question"; return; }
+    if (options.length < 2) { err.textContent = "Add at least 2 options"; return; }
+    const btn = box.querySelector("#pm-post"); btn.disabled = true; err.textContent = "";
+    try {
+      const r = await fetch(`${API_BASE}/api/community/polls`, {
+        method: "POST", headers: { "Content-Type": "application/json", "X-Chat-Token": chatToken },
+        body: JSON.stringify({ question, options }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { err.textContent = r.status === 429 ? "Too many polls, try later" : (d.detail || "Couldn't post"); btn.disabled = false; return; }
+      box.remove();
+      fetchMessages();
+    } catch (e) { err.textContent = e.message; btn.disabled = false; }
+  };
+  box.addEventListener("keydown", e => { if (e.key === "Escape") box.remove(); });
+  box.querySelector("#pm-question").focus();
 }
