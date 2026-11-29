@@ -1019,3 +1019,18 @@ body.no-sprinkles .status-card.has-ground { padding-bottom: 24px; }
   .console-row label { grid-column: 1 / -1; }
   .admin-hero-state { font-size: 1.3rem; }
 }
+
+/* Announcement pictures: #announcements channel and the admin list */
+.chat-images { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; flex-basis: 100%; }
+.chat-images img { max-width: min(100%, 420px); max-height: 260px; border-radius: var(--radius); border: 1px solid var(--border); cursor: zoom-in; object-fit: cover; }
+.admin-update-imgs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.admin-update-img { position: relative; }
+.admin-update-img img { height: 72px; border-radius: var(--radius); border: 1px solid var(--border); cursor: zoom-in; display: block; }
+.admin-update-img button { position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,.7); color: #fff; font-size: 11px; cursor: pointer; line-height: 20px; }
+.chat-msg.chat-automated { flex-wrap: wrap; }
+#admin-content input[type="file"] { color: var(--muted); font-size: 0.84rem; font-family: var(--font-sans); }
+#admin-content input[type="file"]::file-selector-button {
+  margin-right: 10px; padding: 6px 12px; border: 1px solid var(--border); border-radius: var(--radius-md);
+  background: var(--bg3); color: var(--text); font: inherit; font-weight: 500; cursor: pointer;
+}
+#admin-content input[type="file"]::file-selector-button:hover { background: var(--surface-3); }

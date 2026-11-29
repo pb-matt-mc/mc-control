@@ -803,6 +803,19 @@ function buildMsgEl(m) {
       `<span class="chat-auto-badge">AUTO</span> ` +
       `<span class="chat-text" style="white-space:pre-wrap">${escHtml(m.text)}</span>` +
       `<span class="chat-ts">${ts}</span>`;
+    if (m.images && m.images.length) {
+      const row = document.createElement("div");
+      row.className = "chat-images";
+      for (const name of m.images) {
+        const src = `${API_BASE}/api/community/updates/image/${encodeURIComponent(name)}`;
+        const im = document.createElement("img");
+        im.src = src; im.alt = ""; im.loading = "lazy";
+        im.onclick = () => openImageLightbox(src);
+        im.onerror = () => im.remove();
+        row.appendChild(im);
+      }
+      div.appendChild(row);
+    }
     return div;
   }
 

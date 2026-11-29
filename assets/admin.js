@@ -1735,13 +1735,17 @@ async function createAdminUpdate() {
 
   if (spinner) spinner.style.display = "";
   try {
-    await apiJSON("/api/admin/community/updates", {
-      method: "POST",
-      body: JSON.stringify({ title, description }),
-    });
+    const form = new FormData();
+    form.append("title", title);
+    form.append("description", description);
+    const file = document.getElementById("admin-update-image")?.files?.[0];
+    if (file) form.append("image", file);
+    await apiJSON("/api/admin/community/updates", { method: "POST", body: form });
     showAlert("community-alert", "Posted to #announcements (site and Discord)", "ok");
     document.getElementById("admin-update-title").value = "";
     document.getElementById("admin-update-description").value = "";
+    const imgInput = document.getElementById("admin-update-image");
+    if (imgInput) imgInput.value = "";
     loadAdminUpdates();
   } catch (e) {
     showAlert("community-alert", "Failed: " + e.message, "err");
@@ -1834,10 +1838,21 @@ async function loadAdminUpdates() {
             <div style="flex:1">
               <div style="font-weight:600">${escHtml(u.title)}</div>
               ${u.description ? `<div style="font-size:0.82rem;color:var(--muted);margin-top:2px;max-height:60px;overflow:hidden">${escHtml(u.description.slice(0, 200))}${u.description.length > 200 ? "…" : ""}</div>` : ""}
-              <div class="admin-item-meta">${date}${banner ? " · 🖼 version banner (shown on the Server tab)" : ""}</div>
+              <div class="admin-item-meta">${date}${banner ? ` · ${u.images.length} image${u.images.length !== 1 ? "s" : ""}` : ""}</div>
+              ${banner ? `<div class="admin-update-imgs">${u.images.map(fn => {
+                const src = `${API_BASE}/api/community/updates/image/${encodeURIComponent(fn)}`;
+                return `<span class="admin-update-img"><img src="${src}" alt="" onclick="window.open('${src}','_blank')">` +
+                  `<button title="Remove image" onclick="deleteUpdateImage('${escHtml(u.id)}','${escHtml(fn)}')">✕</button></span>`;
+              }).join("")}</div>` : ""}
             </div>
-            <button class="btn btn-danger" style="padding:3px 10px;font-size:0.8rem;flex-shrink:0"
-              onclick="deleteAdminUpdate('${escHtml(u.id)}')">Delete</button>
+            <div style="display:flex;gap:6px;flex-shrink:0">
+              <button class="btn btn-secondary" style="padding:3px 10px;font-size:0.8rem"
+                onclick="document.getElementById('img-upload-${escHtml(u.id)}').click()">+ Image</button>
+              <button class="btn btn-danger" style="padding:3px 10px;font-size:0.8rem"
+                onclick="deleteAdminUpdate('${escHtml(u.id)}')">Delete</button>
+            </div>
+            <input type="file" id="img-upload-${escHtml(u.id)}" accept="image/png,image/jpeg" hidden
+              onchange="uploadUpdateImage('${escHtml(u.id)}', this)">
           </div>
         </div>`;
     }).join("");
@@ -1849,6 +1864,32 @@ async function loadAdminUpdates() {
 
 
 
+
+async function uploadUpdateImage(updateId, input) {
+  const file = input.files?.[0];
+  if (!file) return;
+  const form = new FormData();
+  form.append("file", file);
+  try {
+    await apiJSON(`/api/admin/community/updates/${updateId}/image`, { method: "POST", body: form });
+    showAlert("community-alert", "Image added", "ok");
+    loadAdminUpdates();
+  } catch (e) {
+    showAlert("community-alert", "Failed: " + e.message, "err");
+  } finally {
+    input.value = "";
+  }
+}
+
+async function deleteUpdateImage(updateId, filename) {
+  if (!confirm("Remove this image from the announcement?")) return;
+  try {
+    await apiJSON(`/api/admin/community/updates/${updateId}/image/${encodeURIComponent(filename)}`, { method: "DELETE" });
+    loadAdminUpdates();
+  } catch (e) {
+    showAlert("community-alert", "Failed: " + e.message, "err");
+  }
+}
 
 async function deleteAdminUpdate(updateId) {
   if (!confirm("Delete this update? Images will also be removed.")) return;

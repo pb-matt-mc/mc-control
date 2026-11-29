@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MC Admin</title>
   <link rel="icon" type="image/png" href="favicon-block.png">
-  <link rel="stylesheet" href="assets/style.css?v=4fba575">
-  <link rel="stylesheet" href="theme/theme.css?v=4fba575">
+  <link rel="stylesheet" href="assets/style.css?v=62338e9">
+  <link rel="stylesheet" href="theme/theme.css?v=62338e9">
 </head>
 <body>
 
@@ -338,6 +338,10 @@
             <label>Message <span style="color:var(--muted);font-weight:400">(optional)</span></label>
             <textarea id="admin-update-description" rows="3" maxlength="5000" style="font-family:inherit" placeholder="Details…"></textarea>
           </div>
+          <div class="field">
+            <label>Image <span style="color:var(--muted);font-weight:400">(optional, PNG or JPEG up to 5 MB)</span></label>
+            <input type="file" id="admin-update-image" accept="image/png,image/jpeg">
+          </div>
           <button class="btn btn-primary" id="btn-admin-create-update">Post</button>
           <span id="admin-update-creating" style="color:var(--muted);font-size:0.82rem;margin-left:10px;display:none">Posting…</span>
         </details>
@@ -385,7 +389,7 @@
   </div><!-- /admin-content -->
 </main>
 
-<script src="config.js?v=4fba575"></script>
-<script src="assets/admin.js?v=4fba575"></script>
+<script src="config.js?v=62338e9"></script>
+<script src="assets/admin.js?v=62338e9"></script>
 </body>
 </html>
