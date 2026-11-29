@@ -29,8 +29,11 @@ let API_BASE = sessionStorage.getItem("mc_api_base") || API_BASES[0];
   }
 })();
 
+// Safe in text AND in quoted attributes (title="…", data-…="…"), so a quote in
+// a mod description or scraped name can't end the attribute early
 function escHtml(s) {
-  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
 /** Format seconds-until-expiry as "Xd Xh Xm". expiryTs is a Unix timestamp. */

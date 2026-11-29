@@ -1246,8 +1246,9 @@ body.no-sprinkles .status-card.has-ground { padding-bottom: 24px; }
 }
 .theme-screen-field .theme-grid-track { position: absolute; left: 0; bottom: 0; }
 body.has-screen-field > header,
-body.has-screen-field > main,
 body.has-screen-field > footer { position: relative; z-index: 1; }
+/* main above the footer, so its dropdowns (autocomplete etc.) can overlap it */
+body.has-screen-field > main { position: relative; z-index: 2; }
 body.no-sprinkles .theme-screen-field { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .theme-screen-field .theme-grid-track { animation: none; }
