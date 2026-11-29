@@ -3,6 +3,7 @@
 let logOpen = false;
 let _logSkip = 0;
 let timerRemaining = null; // local countdown value in seconds
+let timerPhase = null;     // "join" (waiting for a first player) | "empty" (last player left) | "playing"
 
 function fmt_uptime(secs) {
   if (secs == null) return "—";
@@ -150,6 +151,7 @@ async function fetchTimer() {
     if (!r.ok) return;
     const d = await r.json();
     timerRemaining = d.active ? d.remaining_seconds : null;
+    timerPhase = d.phase || null;
     renderTimer();
   } catch (e) {
     // silent
@@ -166,7 +168,10 @@ function renderTimer() {
     return;
   }
   display.style.display = "";
-  label.textContent = `Auto-stops in ${fmt_uptime(timerRemaining)}`;
+  const left = fmt_uptime(timerRemaining);
+  label.textContent = timerPhase === "join"  ? `Turns off in ${left} unless someone joins`
+                    : timerPhase === "empty" ? `Nobody on: turns off in ${left}`
+                    : `Auto-stops in ${left}`;
   display.classList.toggle("timer-warning", timerRemaining < 600 && timerRemaining >= 60);
   display.classList.toggle("timer-critical", timerRemaining < 60);
 }
@@ -471,6 +476,7 @@ function _startDashboardSSE() {
     try {
       const d = JSON.parse(e.data);
       timerRemaining = d.active ? d.remaining_seconds : null;
+      timerPhase = d.phase || null;
       renderTimer();
     } catch (err) { /* ignore bad JSON */ }
   });
