@@ -425,6 +425,12 @@ function renderLeaderboardAdmin() {
       <label for="lb-metric" class="lb-admin-sub" style="margin:0">Showing</label>
       <select id="lb-metric">${d.metrics.map(opt).join("")}</select>
     </div>
+    <div class="lb-admin-row">
+      <label for="lb-save-every" class="lb-admin-sub" style="margin:0">Update every</label>
+      <input type="number" id="lb-save-every" class="lb-admin-secs" value="${d.save_every}" min="0" max="${d.save_every_range[1]}" step="5" inputmode="numeric">
+      <span class="lb-admin-unit">seconds</span>
+    </div>
+    <div class="lb-admin-meta" style="margin:-4px 0 10px">Only while someone's online. Each update saves the world so stats are fresh; 0 = only on logout and the 5-min autosave.</div>
     ${preview}
     <div class="lb-admin-meta" style="margin-top:6px">${asOf}</div>
     ${sugg}
@@ -447,6 +453,16 @@ function renderLeaderboardAdmin() {
 
   document.getElementById("lb-visible").addEventListener("change", e => _lbPatch({ visible: e.target.checked }));
   document.getElementById("lb-metric").addEventListener("change", e => _lbPatch({ active: e.target.value }));
+  document.getElementById("lb-save-every").addEventListener("change", e => {
+    const n = Number(e.target.value);
+    const [lo, hi] = d.save_every_range;
+    if (!Number.isInteger(n) || (n !== 0 && (n < lo || n > hi))) {
+      showAlert("control-alert", `Update interval must be 0 (off) or ${lo}–${hi} seconds`, "err");
+      e.target.value = d.save_every;
+      return;
+    }
+    _lbPatch({ save_every: n });
+  });
   el.querySelectorAll("[data-lb-del]").forEach(b => b.addEventListener("click", async () => {
     const m = d.metrics.find(x => x.id === b.dataset.lbDel);
     if (!confirm(`Remove the metric "${m ? m.name : b.dataset.lbDel}"?`)) return;
@@ -466,7 +482,9 @@ async function _lbPatch(body) {
   try {
     _lb = await apiJSON("/api/admin/leaderboard", { method: "PATCH", body: JSON.stringify(body) });
     renderLeaderboardAdmin();
-    showAlert("control-alert", "visible" in body ? (body.visible ? "Leaderboard shown" : "Leaderboard hidden") : "Leaderboard metric changed", "ok");
+    showAlert("control-alert", "visible" in body ? (body.visible ? "Leaderboard shown" : "Leaderboard hidden")
+      : "save_every" in body ? (body.save_every ? `Leaderboard updates every ${body.save_every}s while players are online` : "Leaderboard live updates off")
+      : "Leaderboard metric changed", "ok");
   } catch (e) {
     showAlert("control-alert", `Leaderboard: ${e.message}`, "err");
     loadLeaderboardAdmin();

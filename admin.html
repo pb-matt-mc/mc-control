@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MC Admin</title>
   <link rel="icon" type="image/png" href="favicon-block.png">
-  <link rel="stylesheet" href="assets/style.css?v=a6c1bf6">
-  <link rel="stylesheet" href="theme/theme.css?v=a6c1bf6">
+  <link rel="stylesheet" href="assets/style.css?v=340b222">
+  <link rel="stylesheet" href="theme/theme.css?v=340b222">
 </head>
 <body>
 
@@ -92,7 +92,8 @@
         <h3>Leaderboard</h3>
         <p class="card-note">One metric at a time: the top three show in the website's status card, and every
           player's value shows beside their name in the in-game tab list. It changes only when you change it.
-          Minecraft writes stats every few minutes and on logout, so it trails live play a little.</p>
+          Minecraft only writes stats on logout and its 5-minute autosave, so while anyone is online the
+          site saves the world on the interval below and updates the board right after.</p>
         <div id="lb-admin"><span class="spinner"></span></div>
       </div>
 
@@ -398,7 +399,7 @@
   </div><!-- /admin-content -->
 </main>
 
-<script src="config.js?v=a6c1bf6"></script>
-<script src="assets/admin.js?v=a6c1bf6"></script>
+<script src="config.js?v=340b222"></script>
+<script src="assets/admin.js?v=340b222"></script>
 </body>
 </html>

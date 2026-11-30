@@ -364,7 +364,7 @@ footer {
 /* Forms */
 .field { margin-bottom: 14px; }
 .field label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
-input[type="text"], input[type="password"], textarea, select {
+input[type="text"], input[type="password"], input[type="number"], textarea, select {
   width: 100%; background: var(--bg3); border: 1px solid var(--border);
   border-radius: 4px; color: var(--text); padding: 8px 10px;
   font-size: 0.9rem; font-family: inherit;
@@ -1217,6 +1217,8 @@ body.no-sprinkles .status-card.has-ground { padding-bottom: 24px; }
 /* Admin: leaderboard card */
 .lb-admin-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
 .lb-admin-row select { flex: 1; min-width: 180px; max-width: 360px; }
+.lb-admin-row .lb-admin-secs { width: 5.5em; flex: none; font-family: var(--font-mono); text-align: right; }
+.lb-admin-unit { font-size: 0.88rem; color: var(--text); }
 .lb-admin-toggle { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; cursor: pointer; }
 .lb-admin-sub { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 14px 0 6px; }
 .lb-admin-meta { font-size: 0.76rem; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
