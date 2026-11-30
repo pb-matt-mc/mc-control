@@ -18,17 +18,31 @@ let _channelList   = [];
 
 // ── Bootstrap ────────────────────────────────────────────────────────────────
 
+const _CHAT_KEYS = [CHAT_TOKEN_KEY, CHAT_USER_KEY, "mc_chat_perms", "mc_chat_authorized",
+                    "mc_chat_role", "mc_chat_temp_since"];
+
 document.addEventListener("DOMContentLoaded", () => {
-  chatToken      = sessionStorage.getItem(CHAT_TOKEN_KEY);
-  chatUser       = sessionStorage.getItem(CHAT_USER_KEY);
-  chatPerms      = JSON.parse(sessionStorage.getItem("mc_chat_perms") || "null");
-  chatAuthorized = sessionStorage.getItem("mc_chat_authorized") === "true";
-  chatRole       = sessionStorage.getItem("mc_chat_role") || null;
-  chatTempSince  = parseFloat(sessionStorage.getItem("mc_chat_temp_since") || "0") || null;
+  // Logins used to live in sessionStorage (lost when the tab closed); carry
+  // an open tab's login over to localStorage so it persists on this device.
+  if (!localStorage.getItem(CHAT_TOKEN_KEY) && sessionStorage.getItem(CHAT_TOKEN_KEY)) {
+    for (const k of _CHAT_KEYS) {
+      const v = sessionStorage.getItem(k);
+      if (v !== null) localStorage.setItem(k, v);
+    }
+  }
+  for (const k of _CHAT_KEYS) sessionStorage.removeItem(k);
+
+  chatToken      = localStorage.getItem(CHAT_TOKEN_KEY);
+  chatUser       = localStorage.getItem(CHAT_USER_KEY);
+  chatPerms      = JSON.parse(localStorage.getItem("mc_chat_perms") || "null");
+  chatAuthorized = localStorage.getItem("mc_chat_authorized") === "true";
+  chatRole       = localStorage.getItem("mc_chat_role") || null;
+  chatTempSince  = parseFloat(localStorage.getItem("mc_chat_temp_since") || "0") || null;
 
   initChatTab();
   updateHeaderUser();
   prefetchUsernames();
+  refreshChatSession();
 
   document.getElementById("header-login-btn")?.addEventListener("click", openLoginModal);
   document.getElementById("header-logout-btn")?.addEventListener("click", chatLogout);
@@ -96,6 +110,39 @@ function updateHeaderUser() {
   updateSettingsAccount();
 }
 
+// A saved login can be weeks old: re-check it on load so a revoked login
+// signs out cleanly and role/permission changes show up. The server renews
+// the session on this call, so regular visitors stay logged in.
+async function refreshChatSession() {
+  if (!chatToken) return;
+  const token = chatToken;
+  let r;
+  try {
+    r = await fetch(`${API_BASE}/api/chat/me`, { headers: { "X-Chat-Token": token } });
+  } catch (e) { return; }  // offline / API down: keep the saved login
+  if (chatToken !== token) return;  // logged out or in again meanwhile
+  if (r.status === 401) { chatLogout(); return; }
+  if (!r.ok) return;
+  const d = await r.json().catch(() => null);
+  if (!d || !d.username) return;
+  const before = JSON.stringify([chatUser, chatPerms, chatAuthorized, chatRole, chatTempSince]);
+  chatUser       = d.username;
+  chatPerms      = d.permissions || null;
+  chatAuthorized = d.authorized  || false;
+  chatRole       = d.role        || null;
+  chatTempSince  = d.temp_since  || null;
+  if (JSON.stringify([chatUser, chatPerms, chatAuthorized, chatRole, chatTempSince]) === before) return;
+  localStorage.setItem(CHAT_USER_KEY, chatUser);
+  if (chatPerms) localStorage.setItem("mc_chat_perms", JSON.stringify(chatPerms));
+  else localStorage.removeItem("mc_chat_perms");
+  localStorage.setItem("mc_chat_authorized", chatAuthorized ? "true" : "false");
+  localStorage.setItem("mc_chat_role", chatRole || "");
+  localStorage.setItem("mc_chat_temp_since", chatTempSince ? String(chatTempSince) : "");
+  updateHeaderUser();
+  updateSettingsAccount();
+  initChatTab();
+}
+
 function chatLogout() {
   chatToken      = null;
   chatUser       = null;
@@ -104,12 +151,12 @@ function chatLogout() {
   chatRole       = null;
   chatTempSince  = null;
   lastMsgTs      = 0;
-  sessionStorage.removeItem(CHAT_TOKEN_KEY);
-  sessionStorage.removeItem(CHAT_USER_KEY);
-  sessionStorage.removeItem("mc_chat_perms");
-  sessionStorage.removeItem("mc_chat_authorized");
-  sessionStorage.removeItem("mc_chat_role");
-  sessionStorage.removeItem("mc_chat_temp_since");
+  localStorage.removeItem(CHAT_TOKEN_KEY);
+  localStorage.removeItem(CHAT_USER_KEY);
+  localStorage.removeItem("mc_chat_perms");
+  localStorage.removeItem("mc_chat_authorized");
+  localStorage.removeItem("mc_chat_role");
+  localStorage.removeItem("mc_chat_temp_since");
   if (chatPollTimer) { clearInterval(chatPollTimer); chatPollTimer = null; }
   if (_chatSSE) { _chatSSE.close(); _chatSSE = null; }
   updateHeaderUser();
@@ -353,12 +400,12 @@ function onAuthSuccess(d) {
   chatAuthorized = d.authorized  || false;
   chatRole       = d.role        || null;
   chatTempSince  = d.temp_since  || null;
-  sessionStorage.setItem(CHAT_TOKEN_KEY, chatToken);
-  sessionStorage.setItem(CHAT_USER_KEY,  chatUser);
-  if (chatPerms) sessionStorage.setItem("mc_chat_perms", JSON.stringify(chatPerms));
-  sessionStorage.setItem("mc_chat_authorized", chatAuthorized ? "true" : "false");
-  sessionStorage.setItem("mc_chat_role", chatRole || "");
-  sessionStorage.setItem("mc_chat_temp_since", chatTempSince ? String(chatTempSince) : "");
+  localStorage.setItem(CHAT_TOKEN_KEY, chatToken);
+  localStorage.setItem(CHAT_USER_KEY,  chatUser);
+  if (chatPerms) localStorage.setItem("mc_chat_perms", JSON.stringify(chatPerms));
+  localStorage.setItem("mc_chat_authorized", chatAuthorized ? "true" : "false");
+  localStorage.setItem("mc_chat_role", chatRole || "");
+  localStorage.setItem("mc_chat_temp_since", chatTempSince ? String(chatTempSince) : "");
   closeLoginModal();
   closeRegisterModal();
   updateHeaderUser();
@@ -861,8 +908,8 @@ async function sendMessage() {
       const d = await r.json();
       if (r.status === 401) {
         chatToken = null; chatUser = null;
-        sessionStorage.removeItem(CHAT_TOKEN_KEY);
-        sessionStorage.removeItem(CHAT_USER_KEY);
+        localStorage.removeItem(CHAT_TOKEN_KEY);
+        localStorage.removeItem(CHAT_USER_KEY);
         updateHeaderUser();
         initChatTab();
         openLoginModal();
@@ -1115,11 +1162,11 @@ async function _saveMcLink(mc_username, uuid) {
     chatAuthorized = true;
     chatRole       = d.role ?? null;
     chatTempSince  = null;
-    sessionStorage.setItem(CHAT_USER_KEY, chatUser);
-    sessionStorage.setItem("mc_chat_perms", JSON.stringify(chatPerms));
-    sessionStorage.setItem("mc_chat_authorized", "true");
-    sessionStorage.setItem("mc_chat_role", chatRole || "");
-    sessionStorage.setItem("mc_chat_temp_since", "");
+    localStorage.setItem(CHAT_USER_KEY, chatUser);
+    localStorage.setItem("mc_chat_perms", JSON.stringify(chatPerms));
+    localStorage.setItem("mc_chat_authorized", "true");
+    localStorage.setItem("mc_chat_role", chatRole || "");
+    localStorage.setItem("mc_chat_temp_since", "");
     updateHeaderUser();
     updateSettingsAccount();  // re-render settings immediately — no page reload needed
     initChatTab();            // re-render channel list to show all channels

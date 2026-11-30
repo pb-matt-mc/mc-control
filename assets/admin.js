@@ -68,7 +68,7 @@ document.getElementById("gate-password").addEventListener("keydown", e => {
 });
 
 document.getElementById("gate-chat-login")?.addEventListener("click", async () => {
-  const token = sessionStorage.getItem("mc_chat_token");
+  const token = localStorage.getItem("mc_chat_token");
   const errEl = document.getElementById("gate-error");
   if (!token) {
     errEl.textContent = "No chat session found — log in to chat on the dashboard first";
@@ -2040,7 +2040,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     clearToken();
   }
   // Auto-try chat token if available
-  const chatToken = sessionStorage.getItem("mc_chat_token");
+  const chatToken = localStorage.getItem("mc_chat_token");
   if (chatToken) {
     try {
       const ok = await tryLoginWithChatToken(chatToken);
