@@ -430,6 +430,9 @@ function renderLeaderboardAdmin() {
       <input type="number" id="lb-save-every" class="lb-admin-secs" value="${d.save_every}" min="0" max="${d.save_every_range[1]}" step="5" inputmode="numeric">
       <span class="lb-admin-unit">seconds</span>
     </div>
+    ${d.save_every && d.saves_held ? `<div class="alert alert-info" style="margin:0 0 10px">${d.saves_held === "needs_restart"
+      ? "Paused until the next server restart (so the saves don't show up in ops' chat)."
+      : "Paused: server.properties has broadcast-rcon-to-ops=true, so every save would show up in ops' chat."}</div>` : ""}
     <div class="lb-admin-meta" style="margin:-4px 0 10px">Only while someone's online. Each update saves the world so stats are fresh; 0 = only on logout and the 5-min autosave.</div>
     ${preview}
     <div class="lb-admin-meta" style="margin-top:6px">${asOf}</div>
