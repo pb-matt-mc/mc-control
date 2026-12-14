@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Minecraft Server Status</title>
   <link rel="icon" type="image/png" id="favicon" href="favicon_off.png">
-  <link rel="stylesheet" href="assets/style.css?v=a2d7a05">
+  <link rel="stylesheet" href="assets/style.css?v=d4fbc7c">
   <!-- Drop theme: generated per Minecraft drop (backend/mc_api/theme.py). Missing = flat default. -->
-  <link rel="stylesheet" href="theme/theme.css?v=a2d7a05">
+  <link rel="stylesheet" href="theme/theme.css?v=d4fbc7c">
 </head>
 <body>
 
@@ -32,7 +32,8 @@
       <input type="password" id="login-password" placeholder="••••" autocomplete="current-password">
     </div>
     <p style="font-size:0.8rem;color:var(--muted);margin-bottom:12px">
-      New? Register with the same username as your Minecraft account.
+      New? Register with the same username as your Minecraft account.<br>
+      Forgot your password? Use <code>/resetpassword</code> in Discord, or ask an admin.
     </p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button class="btn btn-primary" id="login-submit-btn">Log in</button>
@@ -42,7 +43,8 @@
   </div>
 </div>
 
-<!-- Discord sign-up modal: opened by a /register link (?discord_signup=…) -->
+<!-- Discord sign-up / password reset modal: opened by a /register link (?discord_signup=…)
+     or a /resetpassword link (?discord_reset=…) -->
 <div id="discord-signup-modal" style="display:none">
   <div class="gate-box" style="text-align:center">
     <h2 id="ds-title" style="margin-bottom:12px">Create your account</h2>
@@ -670,7 +672,7 @@
   <a href="admin.html">Admin</a>
 </footer>
 
-<script src="config.js?v=a2d7a05"></script>
+<script src="config.js?v=d4fbc7c"></script>
 <script>
 function copyAddress() {
   navigator.clipboard.writeText("approved-precipitation.gl.joinmc.link").then(() => {
@@ -830,9 +832,9 @@ async function loadModsTab() {
   }
 }
 </script>
-<script src="assets/app.js?v=a2d7a05"></script>
-<script src="assets/chat.js?v=a2d7a05"></script>
-<script src="assets/steamdeck.js?v=a2d7a05"></script>
-<script src="assets/theme.js?v=a2d7a05"></script>
+<script src="assets/app.js?v=d4fbc7c"></script>
+<script src="assets/chat.js?v=d4fbc7c"></script>
+<script src="assets/steamdeck.js?v=d4fbc7c"></script>
+<script src="assets/theme.js?v=d4fbc7c"></script>
 </body>
 </html>

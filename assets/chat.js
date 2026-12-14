@@ -1277,22 +1277,26 @@ function _renderDiscordLink(root, st, code) {
 
 
 // ── Sign up / link from Discord (/register link: ?discord_signup=<token>) ────
+// ── and password reset (/resetpassword link: ?discord_reset=<token>) ─────────
 
 document.addEventListener("DOMContentLoaded", () => {
-  const token = new URLSearchParams(location.search).get("discord_signup");
-  if (!token) return;
+  const params = new URLSearchParams(location.search);
+  const param = ["discord_signup", "discord_reset"].find(p => params.get(p));
+  if (!param) return;
+  const token = params.get(param);
+  const api = param === "discord_reset" ? "discord-reset" : "discord-signup";
   // Drop the one-time token from the address bar and history right away
   const clean = new URL(location.href);
-  clean.searchParams.delete("discord_signup");
+  clean.searchParams.delete(param);
   history.replaceState(null, "", clean.pathname + clean.search + clean.hash);
   // API_BASE is picked at boot; wait for it
   const start = Date.now();
-  const go = () => (typeof API_BASE === "string" && API_BASE) ? _openDiscordSignup(token)
+  const go = () => (typeof API_BASE === "string" && API_BASE) ? _openDiscordSignup(token, api)
     : (Date.now() - start < 15000 ? setTimeout(go, 200) : null);
   go();
 });
 
-async function _openDiscordSignup(token) {
+async function _openDiscordSignup(token, api = "discord-signup") {
   const modal = document.getElementById("discord-signup-modal");
   if (!modal) return;
   const $ = id => document.getElementById(id);
@@ -1308,7 +1312,7 @@ async function _openDiscordSignup(token) {
 
   let info;
   try {
-    const r = await fetch(`${API_BASE}/api/chat/discord-signup/${encodeURIComponent(token)}`);
+    const r = await fetch(`${API_BASE}/api/chat/${api}/${encodeURIComponent(token)}`);
     info = await r.json();
     if (!r.ok) throw new Error(info.detail || "This link doesn't work any more.");
   } catch (e) {
@@ -1319,15 +1323,19 @@ async function _openDiscordSignup(token) {
   }
 
   const login = info.mode === "login";
-  $("ds-title").textContent = login ? "Log in to link Discord" : "Create your account";
+  const reset = info.mode === "reset";
+  $("ds-title").textContent = reset ? "Reset your password" : login ? "Log in to link Discord" : "Create your account";
   $("ds-head").src = `https://mc-heads.net/avatar/${encodeURIComponent(info.uuid || info.mc_username)}/96`;
   $("ds-name").textContent = info.username;
-  $("ds-sub").textContent = login
+  $("ds-sub").textContent = reset
+    ? "Pick a new password for your website account. Any other devices logged in to it will be logged out."
+    : login
     ? `You already have a website account. Enter its password to link it to Discord user ${info.discord_name || ""}.`
     : `Pick a password for your website account. It will be linked to Discord user ${info.discord_name || ""}.`;
   $("ds-confirm-field").style.display = login ? "none" : "";
   $("ds-password").autocomplete = login ? "current-password" : "new-password";
-  $("ds-submit").textContent = login ? "Log in and link" : "Create account";
+  $("ds-password").placeholder = login ? "" : "At least 8 characters";
+  $("ds-submit").textContent = reset ? "Save new password" : login ? "Log in and link" : "Create account";
   $("ds-password").focus();
 
   const submit = async () => {
@@ -1338,7 +1346,7 @@ async function _openDiscordSignup(token) {
     }
     $("ds-submit").disabled = true;
     try {
-      const r = await fetch(`${API_BASE}/api/chat/discord-signup`, {
+      const r = await fetch(`${API_BASE}/api/chat/${api}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token, password: pw }),
@@ -1347,6 +1355,7 @@ async function _openDiscordSignup(token) {
       if (!r.ok) throw new Error(d.detail || "Something went wrong.");
       modal.style.display = "none";
       onAuthSuccess(d);
+      if (reset) return showToast("Password changed ✓ You're logged in.", "ok");
       showToast(d.discord_linked
         ? (login ? "Logged in and linked to Discord ✓" : "Account created and linked to Discord ✓")
         : "Logged in, but your Discord account is linked elsewhere", d.discord_linked ? "ok" : "err");
