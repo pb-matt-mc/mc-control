@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Minecraft Server Status</title>
   <link rel="icon" type="image/png" id="favicon" href="favicon_off.png">
-  <link rel="stylesheet" href="assets/style.css?v=d4fbc7c">
+  <link rel="stylesheet" href="assets/style.css?v=889897e">
   <!-- Drop theme: generated per Minecraft drop (backend/mc_api/theme.py). Missing = flat default. -->
-  <link rel="stylesheet" href="theme/theme.css?v=d4fbc7c">
+  <link rel="stylesheet" href="theme/theme.css?v=889897e">
 </head>
 <body>
 
@@ -420,6 +420,10 @@
             <label>Confirm password</label>
             <input type="password" id="acct-confirm-password" autocomplete="new-password">
           </div>
+          <div id="acct-field-current-password" class="field">
+            <label>Current password <span style="color:var(--muted);font-size:0.75rem">(needed to change it · forgot it? <code>/resetpassword</code> in Discord)</span></label>
+            <input type="password" id="acct-current-password" autocomplete="current-password">
+          </div>
           <button id="acct-save-btn" class="btn btn-primary" onclick="saveAccountSettings()">Save changes</button>
         </div>
       </div>
@@ -672,7 +676,7 @@
   <a href="admin.html">Admin</a>
 </footer>
 
-<script src="config.js?v=d4fbc7c"></script>
+<script src="config.js?v=889897e"></script>
 <script>
 function copyAddress() {
   navigator.clipboard.writeText("approved-precipitation.gl.joinmc.link").then(() => {
@@ -832,9 +836,9 @@ async function loadModsTab() {
   }
 }
 </script>
-<script src="assets/app.js?v=d4fbc7c"></script>
-<script src="assets/chat.js?v=d4fbc7c"></script>
-<script src="assets/steamdeck.js?v=d4fbc7c"></script>
-<script src="assets/theme.js?v=d4fbc7c"></script>
+<script src="assets/app.js?v=889897e"></script>
+<script src="assets/chat.js?v=889897e"></script>
+<script src="assets/steamdeck.js?v=889897e"></script>
+<script src="assets/theme.js?v=889897e"></script>
 </body>
 </html>

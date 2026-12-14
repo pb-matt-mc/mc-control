@@ -264,7 +264,7 @@ async function fetchLog() {
     if (olderWrap) olderWrap.style.display = lines.length === 100 ? "" : "none";
     panel.scrollTop = panel.scrollHeight;
   } catch (e) {
-    panel.innerHTML = `<div class="log-line error">Could not load log: ${e.message}</div>`;
+    panel.innerHTML = `<div class="log-line error">Could not load log: ${escHtml(e.message)}</div>`;
   }
 }
 
@@ -793,7 +793,7 @@ function openImageLightbox(src) {
     lb.addEventListener("click", () => lb.remove());
     document.body.appendChild(lb);
   }
-  lb.innerHTML = `<img src="${src}" style="max-width:90vw;max-height:90vh;border-radius:8px;box-shadow:0 4px 40px #000">`;
+  lb.innerHTML = `<img src="${escHtml(src)}" style="max-width:90vw;max-height:90vh;border-radius:8px;box-shadow:0 4px 40px #000">`;
   lb.style.display = "flex";
 }
 

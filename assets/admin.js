@@ -226,7 +226,7 @@ async function loadUsersTab() {
           <td style="font-weight:600">${escHtml(u.username)}</td>
           <td style="color:var(--muted);font-size:0.85rem">${escHtml(u.display_name || "")}</td>
           <td>
-            <select class="user-role" data-user="${escHtml(u.username)}" style="width:80px">
+            <select class="user-role" data-user="${escHtml(u.key || u.username)}" style="width:80px">
               <option value="" ${!u.role ? "selected" : ""}>user</option>
               <option value="admin" ${u.role === "admin" ? "selected" : ""}>admin</option>
               <option value="temp"  ${u.role === "temp"  ? "selected" : ""}>temp</option>
@@ -245,14 +245,14 @@ async function loadUsersTab() {
             <label style="font-size:0.78rem;gap:4px;display:flex;align-items:center;flex-wrap:wrap">
               ${["can_start","can_stop","can_chat"].map(p =>
                 `<label style="display:flex;align-items:center;gap:3px;margin-right:6px">
-                  <input type="checkbox" class="user-perm" data-user="${escHtml(u.username)}" data-perm="${p}"
+                  <input type="checkbox" class="user-perm" data-user="${escHtml(u.key || u.username)}" data-perm="${p}"
                     ${(u.permissions || {})[p] !== false ? "checked" : ""}>
                   ${p.replace("can_","")}</label>`
               ).join("")}
             </label>
           </td>
           <td>
-            <select class="user-ingame" data-user="${escHtml(u.username)}" style="width:90px">
+            <select class="user-ingame" data-user="${escHtml(u.key || u.username)}" style="width:90px">
               <option value="player" ${u.is_op ? "" : "selected"}>player</option>
               <option value="op" ${u.is_op ? "selected" : ""}>op${u.is_op ? " ✓" : ""}</option>
               <option value="spectator">spectator</option>
@@ -261,9 +261,9 @@ async function loadUsersTab() {
           <td>
             <div style="display:flex;gap:6px">
               <button class="btn btn-secondary" style="padding:3px 8px;font-size:0.8rem"
-                onclick="saveUserRow('${escHtml(u.username)}')">Save</button>
+                onclick="saveUserRow(${jsArg(u.key || u.username)}, ${jsArg(u.username)})">Save</button>
               <button class="btn btn-danger" style="padding:3px 8px;font-size:0.8rem"
-                onclick="deleteUser('${escHtml(u.username)}')">Delete</button>
+                onclick="deleteUser(${jsArg(u.key || u.username)}, ${jsArg(u.username)})">Delete</button>
             </div>
           </td>
         </tr>`).join("")}
@@ -273,10 +273,11 @@ async function loadUsersTab() {
   }
 }
 
-async function deleteUser(username) {
+// `key` is the account's stored id (what the API addresses); `username` is the shown name
+async function deleteUser(key, username = key) {
   if (!confirm(`Delete account for ${username}? This cannot be undone.`)) return;
   try {
-    await apiJSON(`/api/admin/users/${encodeURIComponent(username)}`, { method: "DELETE" });
+    await apiJSON(`/api/admin/users/${encodeURIComponent(key)}`, { method: "DELETE" });
     showAlert("users-alert", `${username} deleted`, "ok");
     loadUsersTab();
   } catch (e) {
@@ -294,11 +295,11 @@ async function clearChat() {
   }
 }
 
-async function saveUserRow(username) {
-  const key = username.toLowerCase();
-  const roleEl    = document.querySelector(`.user-role[data-user="${username}"]`);
-  const ingameEl  = document.querySelector(`.user-ingame[data-user="${username}"]`);
-  const permEls   = document.querySelectorAll(`.user-perm[data-user="${username}"]`);
+async function saveUserRow(key, username = key) {
+  const sel = CSS.escape(key);
+  const roleEl    = document.querySelector(`.user-role[data-user="${sel}"]`);
+  const ingameEl  = document.querySelector(`.user-ingame[data-user="${sel}"]`);
+  const permEls   = document.querySelectorAll(`.user-perm[data-user="${sel}"]`);
 
   const role      = roleEl?.value || null;
   const ingame    = ingameEl?.value;
@@ -306,7 +307,7 @@ async function saveUserRow(username) {
   permEls.forEach(el => { perms[el.dataset.perm] = el.checked; });
 
   try {
-    const d = await apiJSON(`/api/admin/users/${encodeURIComponent(username)}`, {
+    const d = await apiJSON(`/api/admin/users/${encodeURIComponent(key)}`, {
       method: "PATCH",
       body: JSON.stringify({ role, permissions: perms, ingame_role: ingame }),
     });
@@ -712,9 +713,9 @@ async function loadBackups() {
         <td style="color:var(--muted)">${_fmtBytes(b.size_bytes)}</td>
         <td style="color:var(--muted);font-size:0.82rem">${new Date(b.created_at * 1000).toLocaleString()}</td>
         <td><div style="display:flex;gap:6px">
-          <button class="btn btn-secondary" style="padding:3px 8px;font-size:0.8rem" onclick="downloadBackup('${escHtml(b.filename)}')">⬇</button>
-          <button class="btn btn-secondary" style="padding:3px 8px;font-size:0.8rem" onclick="restoreBackup('${escHtml(b.filename)}')">↩ Restore</button>
-          <button class="btn btn-danger" style="padding:3px 8px;font-size:0.8rem" onclick="deleteBackup('${escHtml(b.filename)}')">✕</button>
+          <button class="btn btn-secondary" style="padding:3px 8px;font-size:0.8rem" onclick="downloadBackup(${jsArg(b.filename)})">⬇</button>
+          <button class="btn btn-secondary" style="padding:3px 8px;font-size:0.8rem" onclick="restoreBackup(${jsArg(b.filename)})">↩ Restore</button>
+          <button class="btn btn-danger" style="padding:3px 8px;font-size:0.8rem" onclick="deleteBackup(${jsArg(b.filename)})">✕</button>
         </div></td>
       </tr>`).join("")}
     </tbody></table>`;
@@ -847,7 +848,7 @@ async function refreshLog() {
     }).join("");
     panel.scrollTop = panel.scrollHeight;
   } catch (e) {
-    panel.innerHTML = `<div class="log-line error">Could not load log: ${e.message}</div>`;
+    panel.innerHTML = `<div class="log-line error">Could not load log: ${escHtml(e.message)}</div>`;
   }
 }
 
@@ -877,11 +878,11 @@ async function loadWhitelist() {
       ${list.map(p => `<tr>
         <td>${escHtml(p.name)}</td>
         <td style="color:var(--muted);font-size:0.8rem">${escHtml(p.uuid || "")}</td>
-        <td><button class="btn btn-danger" style="padding:3px 8px;font-size:0.8rem" onclick="removeWhitelist('${escHtml(p.name)}')">Remove</button></td>
+        <td><button class="btn btn-danger" style="padding:3px 8px;font-size:0.8rem" onclick="removeWhitelist(${jsArg(p.name)})">Remove</button></td>
       </tr>`).join("")}
     </tbody></table>`;
   } catch (e) {
-    el.innerHTML = `<span style="color:var(--red)">${e.message}</span>`;
+    el.innerHTML = `<span style="color:var(--red)">${escHtml(e.message)}</span>`;
   }
 }
 
@@ -1370,11 +1371,11 @@ async function loadMods() {
         <td>${escHtml(m.filename)}</td>
         <td style="color:var(--muted)">${(m.size_bytes/1024).toFixed(0)} KB</td>
         <td style="color:var(--muted);font-size:0.78rem;font-family:monospace">${m.sha256.slice(0,16)}…</td>
-        <td><button class="btn btn-danger" style="padding:3px 8px;font-size:0.8rem" onclick="deleteMod('${escHtml(m.filename)}')">Delete</button></td>
+        <td><button class="btn btn-danger" style="padding:3px 8px;font-size:0.8rem" onclick="deleteMod(${jsArg(m.filename)})">Delete</button></td>
       </tr>`).join("")}
     </tbody></table>`;
   } catch (e) {
-    el.innerHTML = `<span style="color:var(--red)">${e.message}</span>`;
+    el.innerHTML = `<span style="color:var(--red)">${escHtml(e.message)}</span>`;
   }
 }
 
@@ -1403,11 +1404,11 @@ async function loadClientMods() {
         <td>${escHtml(m.filename)}</td>
         <td style="color:var(--muted)">${(m.size_bytes/1024).toFixed(0)} KB</td>
         <td style="color:var(--muted);font-size:0.78rem;font-family:monospace">${m.sha256.slice(0,16)}…</td>
-        <td><button class="btn btn-danger" style="padding:3px 8px;font-size:0.8rem" onclick="deleteClientMod('${escHtml(m.filename)}')">Delete</button></td>
+        <td><button class="btn btn-danger" style="padding:3px 8px;font-size:0.8rem" onclick="deleteClientMod(${jsArg(m.filename)})">Delete</button></td>
       </tr>`).join("")}
     </tbody></table>`;
   } catch (e) {
-    el.innerHTML = `<span style="color:var(--red)">${e.message}</span>`;
+    el.innerHTML = `<span style="color:var(--red)">${escHtml(e.message)}</span>`;
   }
 }
 
@@ -1446,7 +1447,7 @@ async function loadConfig() {
     configData = await apiJSON("/api/admin/config");
     renderConfigForm(el, configData);
   } catch (e) {
-    el.innerHTML = `<span style="color:var(--red)">${e.message}</span>`;
+    el.innerHTML = `<span style="color:var(--red)">${escHtml(e.message)}</span>`;
   }
 }
 
@@ -1573,11 +1574,11 @@ async function loadVersions() {
       ${d.versions.map(v => `<tr>
         <td style="font-family:monospace;font-size:0.85rem">${escHtml(v)}</td>
         <td>${v === d.active ? '<span style="color:var(--green)">● Active</span>' : ""}</td>
-        <td>${v !== d.active ? `<button class="btn btn-secondary" style="padding:3px 8px;font-size:0.8rem" onclick="activateVersion('${escHtml(v)}')">Activate</button>` : ""}</td>
+        <td>${v !== d.active ? `<button class="btn btn-secondary" style="padding:3px 8px;font-size:0.8rem" onclick="activateVersion(${jsArg(v)})">Activate</button>` : ""}</td>
       </tr>`).join("")}
     </tbody></table>`;
   } catch (e) {
-    el.innerHTML = `<span style="color:var(--red)">${e.message}</span>`;
+    el.innerHTML = `<span style="color:var(--red)">${escHtml(e.message)}</span>`;
   }
 }
 
@@ -1628,7 +1629,7 @@ async function loadAdminDmInbox() {
     el.innerHTML = threads.map(t => {
       const date = new Date(t.last_ts * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
       return `
-        <div class="admin-community-item" style="cursor:pointer" onclick="openAdminDmThread('${escHtml(t.channel)}', '${escHtml(t.display_name)}')">
+        <div class="admin-community-item" style="cursor:pointer" onclick="openAdminDmThread(${jsArg(t.channel)}, ${jsArg(t.display_name)})">
           <div style="display:flex;align-items:center;gap:10px">
             <div style="flex:1">
               <div style="font-weight:600">📬 ${escHtml(t.display_name)}</div>
@@ -1917,9 +1918,9 @@ async function loadAdminPolls() {
             </div>
             <div style="display:flex;gap:6px;flex-shrink:0">
               <button class="btn btn-secondary" style="padding:3px 10px;font-size:0.8rem"
-                onclick="togglePollActive('${escHtml(p.id)}', ${!p.active})">${p.active ? "Close" : "Reopen"}</button>
+                onclick="togglePollActive(${jsArg(p.id)}, ${!p.active})">${p.active ? "Close" : "Reopen"}</button>
               <button class="btn btn-danger" style="padding:3px 10px;font-size:0.8rem"
-                onclick="deleteAdminPoll('${escHtml(p.id)}')">Delete</button>
+                onclick="deleteAdminPoll(${jsArg(p.id)})">Delete</button>
             </div>
           </div>
         </div>`;
@@ -1971,18 +1972,18 @@ async function loadAdminUpdates() {
               <div class="admin-item-meta">${date}${banner ? ` · ${u.images.length} image${u.images.length !== 1 ? "s" : ""}` : ""}</div>
               ${banner ? `<div class="admin-update-imgs">${u.images.map(fn => {
                 const src = `${API_BASE}/api/community/updates/image/${encodeURIComponent(fn)}`;
-                return `<span class="admin-update-img"><img src="${src}" alt="" onclick="window.open('${src}','_blank')">` +
-                  `<button title="Remove image" onclick="deleteUpdateImage('${escHtml(u.id)}','${escHtml(fn)}')">✕</button></span>`;
+                return `<span class="admin-update-img"><img src="${src}" alt="" onclick="window.open(${jsArg(src)},'_blank')">` +
+                  `<button title="Remove image" onclick="deleteUpdateImage(${jsArg(u.id)},${jsArg(fn)})">✕</button></span>`;
               }).join("")}</div>` : ""}
             </div>
             <div style="display:flex;gap:6px;flex-shrink:0">
               <button class="btn btn-secondary" style="padding:3px 10px;font-size:0.8rem"
-                onclick="document.getElementById('img-upload-${escHtml(u.id)}').click()">+ Image</button>
+                onclick="document.getElementById(${jsArg('img-upload-' + u.id)}).click()">+ Image</button>
               <button class="btn btn-danger" style="padding:3px 10px;font-size:0.8rem"
-                onclick="deleteAdminUpdate('${escHtml(u.id)}')">Delete</button>
+                onclick="deleteAdminUpdate(${jsArg(u.id)})">Delete</button>
             </div>
             <input type="file" id="img-upload-${escHtml(u.id)}" accept="image/png,image/jpeg" hidden
-              onchange="uploadUpdateImage('${escHtml(u.id)}', this)">
+              onchange="uploadUpdateImage(${jsArg(u.id)}, this)">
           </div>
         </div>`;
     }).join("");

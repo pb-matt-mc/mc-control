@@ -36,6 +36,14 @@ function escHtml(s) {
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
+// A value as a JS string literal for an inline handler: onclick="f(${jsArg(x)})".
+// JSON quoting stops it breaking out of the JS string, and HTML escaping stops
+// it ending the attribute (the browser decodes entities before running the JS,
+// which is why escHtml alone inside '…' isn't enough).
+function jsArg(s) {
+  return escHtml(JSON.stringify(String(s ?? "")));
+}
+
 /** Format seconds-until-expiry as "Xd Xh Xm". expiryTs is a Unix timestamp. */
 function fmtCountdown(expiryTs) {
   const secs = Math.max(0, Math.floor(expiryTs - Date.now() / 1000));

@@ -205,7 +205,7 @@ function _renderUsernameItems(filter = "") {
     ? _usernameCache.filter(u => u.toLowerCase().startsWith(lower))
     : _usernameCache;
   list.innerHTML = matches.map(u =>
-    `<div class="username-select-item" onmousedown="_pickLoginUsername('${escHtml(u)}')">`+
+    `<div class="username-select-item" onmousedown="_pickLoginUsername(${jsArg(u)})">`+
     `<img src="https://mc-heads.net/avatar/${encodeURIComponent(u)}/20" width="20" height="20" `+
     `style="border-radius:3px;flex-shrink:0" onerror="this.style.display='none'">`+
     `${escHtml(u)}</div>`
@@ -884,12 +884,19 @@ function buildMsgEl(m) {
   const isMe = chatUser && mcName.toLowerCase() === chatUser.toLowerCase();
   const avatarSrc = `${API_BASE}/api/chat/avatar/${encodeURIComponent(mcName.toLowerCase())}`;
   const fallbackSrc = `https://mc-heads.net/avatar/${encodeURIComponent(m.uuid || m.username)}/20`;
-  div.innerHTML =
-    `<img src="${avatarSrc}" alt="" width="20" height="20" class="chat-avatar" `+
-    `onerror="this.src='${fallbackSrc}';this.onerror=null">` +
-    `<span class="chat-name${isMe ? "" : " chat-name-other"}">${escHtml(m.username)}</span>` +
-    `<span class="chat-text">${escHtml(m.text)}</span>` +
-    `<span class="chat-ts">${ts}</span>`;
+  // Built with DOM calls: names and UUIDs never go through HTML or inline JS
+  const img = document.createElement("img");
+  img.src = avatarSrc; img.alt = ""; img.width = 20; img.height = 20;
+  img.className = "chat-avatar";
+  img.onerror = () => { img.onerror = null; img.src = fallbackSrc; };
+  const name = document.createElement("span");
+  name.className = "chat-name" + (isMe ? "" : " chat-name-other");
+  name.textContent = m.username;
+  const text = document.createElement("span");
+  text.className = "chat-text"; text.textContent = m.text;
+  const time = document.createElement("span");
+  time.className = "chat-ts"; time.textContent = ts;
+  div.append(img, name, text, time);
   return div;
 }
 
@@ -961,6 +968,7 @@ function updateSettingsAccount() {
       "acct-field-display-name",
       "acct-field-new-password",
       "acct-field-confirm-password",
+      "acct-field-current-password",
       "acct-save-btn",
       "acct-field-avatar",
     ];
@@ -1030,14 +1038,20 @@ async function saveAccountSettings() {
   const newPw    = document.getElementById("acct-new-password")?.value || null;
   const confPw   = document.getElementById("acct-confirm-password")?.value || null;
 
+  const curPw    = document.getElementById("acct-current-password")?.value || "";
+
   if (newPw && newPw !== confPw) {
     if (alertEl) alertEl.innerHTML = `<div class="alert alert-err">Passwords do not match.</div>`;
+    return;
+  }
+  if (newPw && !curPw) {
+    if (alertEl) alertEl.innerHTML = `<div class="alert alert-err">Enter your current password to change it.</div>`;
     return;
   }
 
   const body = {};
   if (display !== null) body.display_name = display || null;
-  if (newPw) body.password = newPw;
+  if (newPw) { body.password = newPw; body.current_password = curPw; }
 
   try {
     const r = await fetch(`${API_BASE}/api/chat/account`, {
@@ -1046,11 +1060,12 @@ async function saveAccountSettings() {
       body: JSON.stringify(body),
     });
     if (!r.ok) { const d = await r.json(); throw new Error(d.detail || r.status); }
-    if (alertEl) alertEl.innerHTML = `<div class="alert alert-ok">Settings saved.</div>`;
+    if (alertEl) alertEl.innerHTML = `<div class="alert alert-ok">${newPw
+      ? "Password changed. Other devices were logged out." : "Settings saved."}</div>`;
     setTimeout(() => { if (alertEl) alertEl.innerHTML = ""; }, 3000);
     if (newPw) {
-      document.getElementById("acct-new-password").value = "";
-      document.getElementById("acct-confirm-password").value = "";
+      ["acct-new-password", "acct-confirm-password", "acct-current-password"]
+        .forEach(id => { document.getElementById(id).value = ""; });
     }
   } catch (e) {
     if (alertEl) alertEl.innerHTML = `<div class="alert alert-err">${escHtml(e.message)}</div>`;
